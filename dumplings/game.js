@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { GLTFLoader } from '../vendor/loaders/GLTFLoader.js'
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js'
+import { onTap, unlock } from './unlock.js'
 import { ARENA, BASKET, newGame, step } from './herd.js'
 
 const $ = id => document.getElementById(id)
@@ -146,13 +147,15 @@ let audio, soundOn = true
 try { soundOn = localStorage.getItem('corgi-sound') !== 'off' } catch {}
 const showSound = () => $('sound').setAttribute('aria-pressed', soundOn)
 showSound()
-$('sound').onclick = () => { soundOn = !soundOn; showSound(); try { localStorage.setItem('corgi-sound', soundOn ? 'on' : 'off') } catch {} if (soundOn) { wake(); note(660, .12) } }
-function wake() { try { audio ??= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state !== 'running') audio.resume() } catch {} }
+$('sound').onclick = () => { soundOn = !soundOn; showSound(); try { localStorage.setItem('corgi-sound', soundOn ? 'on' : 'off') } catch {} if (soundOn) { wake(); note(660, .12) } else unlock(false) }
+function wake() { try { audio ??= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state !== 'running') audio.resume(); unlock(soundOn) } catch {} }
+onTap(() => { if (soundOn && (playing || audio)) wake() })
+document.addEventListener('visibilitychange', () => { if (audio) document.hidden ? audio.suspend() : audio.resume() })
 function note(freq, len = .16, vol = .07, delay = 0, slide = 1) {
   if (!soundOn || !audio) return
   const t = audio.currentTime + delay, o = audio.createOscillator(), g = audio.createGain()
   o.type = 'sine'; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * slide, t + len)
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + len)
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * 2.4, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + len)
   o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len + .02)
 }
 const SCALE = [262, 294, 330, 392, 440, 523, 587, 659, 784, 880]

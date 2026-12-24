@@ -1,9 +1,10 @@
 // The math and the vacuuming, with no graphics, so they can be tested on their own.
 // Everything on the floor is a crumb (1) or a dust bunny (10). z runs from the back wall (negative) to the player.
 // Two room layouts: mats in front of the rug on tall screens, beside it on wide ones. area is where the robot can drive.
+export const DOCK = { x: .95, z: -4.3 }                     // where the robot parks
 export const LAYOUTS = {
-  tall: { area: { x0: -5.4, x1: 5.4, near: 5.5, far: -3.9 }, mats: [{ x: -3.5, z: 4.5 }, { x: 0, z: 4.5 }, { x: 3.5, z: 4.5 }] },
-  wide: { area: { x0: -5.4, x1: 7.6, near: 2.9, far: -3.9 }, mats: [{ x: 6.9, z: -2.75 }, { x: 6.9, z: -.35 }, { x: 6.9, z: 2.05 }] },
+  tall: { area: { x0: -5.4, x1: 5.4, near: 5.5, far: -4.3 }, mats: [{ x: -3.5, z: 4.5 }, { x: 0, z: 4.5 }, { x: 3.5, z: 4.5 }] },
+  wide: { area: { x0: -5.4, x1: 7.6, near: 2.9, far: -4.3 }, mats: [{ x: 6.9, z: -2.75 }, { x: 6.9, z: -.35 }, { x: 6.9, z: 2.05 }] },
 }
 export const FLOOR = { x: 4.9, near: 2.5, far: -3.5 }       // where dust can be
 const SPEED = 5, HOLD = .6
@@ -49,7 +50,7 @@ export function newRound(problem, random = Math.random, layout = 'tall') {
   const items = [], { kind, a, b } = problem
   if (kind === 'sub') scatter(items, a, random, -FLOOR.x, FLOOR.x, 0)
   else { scatter(items, a, random, -FLOOR.x, -.5, 0); scatter(items, b, random, .5, FLOOR.x, 1) }
-  return { problem, items, need: kind === 'sub' ? b : a + b, bin: 0, phase: 'clean', misses: 0, mats: [], robot: { x: 0, z: LAYOUTS[layout].area.near - .9, face: Math.PI, speed: 0 }, layout, random }
+  return { problem, items, need: kind === 'sub' ? b : a + b, bin: 0, phase: 'clean', going: false, docked: false, misses: 0, mats: [], robot: { x: 0, z: LAYOUTS[layout].area.near - .9, face: Math.PI, speed: 0 }, layout, random }
 }
 /** The screen was turned: move the mats, and the robot if it is now outside. Nothing else changes. */
 export function setLayout(g, layout) {
@@ -76,9 +77,15 @@ function lineUp(g) {
   ones.forEach((p, i) => { p.gx = (i % 5 - (Math.min(5, ones.length) - 1) / 2) * .75; p.gz = -.1 + Math.floor(i / 5) * .8 })
 }
 
+/** Send the robot back to base by itself. Touching the floor takes over again. */
+export function goHome(g) { if (g.phase !== 'done' && !g.docked) g.going = true }
+
+/** Phases: clean (vacuum), base (bin has enough, go back), count (pick a mat), done. */
 export function step(g, dt, target) {
   const events = [], r = g.robot, { area, mats } = LAYOUTS[g.layout]
   let want = 0
+  if (target) g.going = false
+  else if (g.going) target = Math.abs(r.x - DOCK.x) > .3 && r.z < -3.5 ? { x: r.x, z: -3 } : r.z > -3.2 && Math.abs(r.x - DOCK.x) > .3 ? { x: DOCK.x, z: -3.1 } : DOCK
   if (target && g.phase !== 'done') {
     const tx = clamp(target.x, area.x0, area.x1) - r.x, tz = clamp(target.z, area.far, area.near) - r.z, dist = Math.hypot(tx, tz)
     if (dist > .12) {
@@ -110,9 +117,17 @@ export function step(g, dt, target) {
   }
 
   if (g.phase === 'clean' && !g.need) {
-    g.phase = 'count'; rollUp(g, events)
-    g.mats = mats.map((m, i) => ({ ...m, n: g.problem.choices[i], hold: 0, out: false, armed: false }))
+    g.phase = 'base'; g.docked = false; rollUp(g, events)
     events.push({ type: 'cleaned' })
+  }
+  const parked = Math.hypot(r.x - DOCK.x, r.z - DOCK.z) < .3
+  if (parked && !g.docked) {
+    g.docked = true; g.going = false; events.push({ type: 'docked' })
+  } else if (!parked && Math.hypot(r.x - DOCK.x, r.z - DOCK.z) > .7) g.docked = false
+  if (g.docked && g.phase === 'base') {
+    g.phase = 'count'; if (g.problem.kind === 'sub') { g.bin = 0; events.push({ type: 'empty' }) }   // when adding, the bin holds the answer
+    g.mats = mats.map((m, i) => ({ ...m, n: g.problem.choices[i], hold: 0, out: false, armed: false }))
+    events.push({ type: 'asks' })
   } else if (g.phase === 'count') for (const m of g.mats) {
     const on = Math.hypot(m.x - r.x, m.z - r.z) < .95
     if (!on) { m.armed = true; m.hold = 0; continue }       // a mat only counts after driving onto it

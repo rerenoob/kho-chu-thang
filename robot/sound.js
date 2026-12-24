@@ -1,7 +1,8 @@
 // All of Bíp's sounds, made here (no recordings). Everything goes through one volume and a limiter, so nothing can get loud.
 export function makeSounds(ctx, out = ctx.destination) {
   const master = ctx.createGain(), limit = ctx.createDynamicsCompressor()
-  Object.assign(limit.threshold, { value: -16 }); limit.ratio.value = 12; limit.attack.value = .003; limit.release.value = .15
+  Object.assign(limit.threshold, { value: -10 }); limit.ratio.value = 12; limit.attack.value = .003; limit.release.value = .15
+  master.gain.value = 3.2                                    // clear on a phone speaker; the limiter keeps the loudest moments in check
   master.connect(limit).connect(out)
   const hiss = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = hiss.getChannelData(0)
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
@@ -58,6 +59,9 @@ export function makeSounds(ctx, out = ctx.destination) {
     },
     bunny() { whoosh(320, 1500, .38, .3); note(330, .3, .08, .12, 1.6) },
     puff() { whoosh(1500, 450, .3, .2); note(520, .16, .05, 0, 1.6); note(780, .14, .04, .08, 1.3) },
+    toBase() { note(784, .12, .055, 0, 1, 'triangle'); note(587, .2, .055, .13, 1, 'triangle') },
+    docked() { note(440, .1, .06, 0, 1, 'triangle'); note(659, .1, .06, .1, 1, 'triangle'); note(880, .3, .06, .2, 1, 'triangle') },
+    empty() { whoosh(1800, 300, .7, .28, .25) },            // the base sucks the bin empty
     roll() { note(494, .2, .05, .1, 1.3) },
     turnOn() { [523, 659, 784].forEach((f, i) => note(f, .16, .05, i * .11, 1, 'triangle')); note(1047, .32, .055, .36, 1, 'triangle') },
     asks() { note(659, .14, .055, .1, 1, 'triangle'); note(880, .24, .055, .25, 1.02, 'triangle') },

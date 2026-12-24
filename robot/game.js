@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { GLTFLoader } from '../vendor/loaders/GLTFLoader.js'
 import { makeSounds } from './sound.js'
-import { AREA, MATS, TOP, makeProblem, newRound, step } from './clean.js'
+import { LAYOUTS, TOP, makeProblem, newRound, setLayout, step } from './clean.js'
 
 const $ = id => document.getElementById(id), V = (x, y, z) => new THREE.Vector3(x, y, z)
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -20,7 +20,7 @@ sun.shadow.mapSize.set(1536, 1536); sun.shadow.bias = -.0005; sun.shadow.normalB
 Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 34 }); scene.add(sun)
 const paint = new THREE.MeshLambertMaterial({ vertexColors: true })
 
-let robot, bunnyGeo, crumbGeo, khaan, mixer, brushes = []
+let layout = 'tall', robot, dock, bed, bunnyGeo, crumbGeo, khaan, mixer, brushes = []
 const crumbMats = [GOLD, PINK].map(color => new THREE.MeshLambertMaterial({ color }))
 const views = new Map()                                     // floor item -> its mesh
 const flying = []                                           // things on their way into the robot
@@ -32,13 +32,13 @@ function view(item, from) {
 function drop(item) { const m = views.get(item); if (m) { scene.remove(m); views.delete(item) } return m }
 
 // Number mats
-const matMeshes = MATS.map(p => {
+const matMeshes = LAYOUTS.tall.mats.map(() => {
   const c = document.createElement('canvas'); c.width = c.height = 256
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.1), new THREE.MeshBasicMaterial({ map: t, transparent: true }))
-  m.rotation.x = -Math.PI / 2; m.position.set(p.x, .035, p.z); m.visible = false; scene.add(m)
+  m.rotation.x = -Math.PI / 2; m.position.y = .035; m.visible = false; scene.add(m)
   const fill = new THREE.Mesh(new THREE.RingGeometry(1.02, 1.17, 48, 1, 0, .001), new THREE.MeshBasicMaterial({ color: 0x0f9d8c }))
-  fill.rotation.x = -Math.PI / 2; fill.position.set(p.x, .045, p.z); scene.add(fill)
+  fill.rotation.x = -Math.PI / 2; fill.position.y = .045; scene.add(fill)
   return { m, c, t, fill, shown: '', k: 0 }
 })
 function drawMat(v, n, state) {
@@ -83,7 +83,7 @@ function board() {
   const p = game.problem, two = p.kind === 'add' ? 'b two' : 'b'
   $('sum').innerHTML = `${span('a', p.a)} ${p.kind === 'add' ? '+' : '−'} ${span(two, p.b)} = ${span('q', game.phase === 'done' ? p.answer : '?')}`
   $('say').textContent = game.phase === 'clean' ? (p.kind === 'add' ? 'Vacuum it all up' : game.bin ? `${game.need} more` : `Vacuum up ${p.b}`)
-    : game.phase === 'count' ? (game.misses ? 'Count them. Try another mat' : p.kind === 'add' ? 'How many altogether?' : 'How many are left?') : 'Yes!'
+    : game.phase === 'count' ? (game.misses ? 'Count them. Try again' : p.kind === 'add' ? 'How many altogether?' : 'How many are left?') : 'Yes!'
   const tens = Math.floor(game.bin / 10), ones = game.bin % 10
   $('tens').innerHTML = '<i>10</i>'.repeat(tens); $('ones').innerHTML = Array.from({ length: 10 }, (_, i) => `<i class="${i < ones ? 'in' : ''}"></i>`).join('')
   $('rooms').innerHTML = Array.from({ length: ROUNDS }, (_, i) => `<i class="${i < round + (game.phase === 'done') ? 'in' : ''}"></i>`).join('')
@@ -91,7 +91,7 @@ function board() {
 function deal() {
   for (const it of [...views.keys()]) drop(it)
   const k = kind === 'mix' ? (round % 2 ? 'add' : 'sub') : kind, old = game?.robot
-  game = newRound(makeProblem(k, level[k])); if (old) Object.assign(game.robot, old, { speed: 0 })
+  game = newRound(makeProblem(k, level[k]), Math.random, layout); if (old) Object.assign(game.robot, old, { speed: 0 })
   nextAt = 0; board()
 }
 function start(k) { kind = k; round = 0; game = null; playing = true; bits.visible = false; document.body.classList.add('play'); touchId = finger = null; wake(); play('turnOn'); deal() }
@@ -127,7 +127,7 @@ function tick(dt) {
 function draw(dt) {
   const r = playing ? game.robot : null
   if (r) { robot.position.set(r.x, 0, r.z); robot.rotation.y = r.face } else {   // on the start screen it rolls to the middle and looks at the player
-    const f = Math.min(1, dt * 3); robot.position.lerp(V(0, 0, 1.8), f); robot.rotation.y += turn(robot.rotation.y, Math.sin(clock * .7) * .25) * f }
+    const f = Math.min(1, dt * 3); robot.position.lerp(V(layout === 'wide' ? 1 : 0, 0, layout === 'wide' ? .2 : 1.8), f); robot.rotation.y += turn(robot.rotation.y, Math.sin(clock * .7) * .25) * f }
   const joy = clock - happy < 1.2 && playing && !calm ? clock - happy : 0
   robot.rotation.y += joy ? ease(joy / 1.2) * Math.PI * 2 : 0
   const big = playing ? 1.12 : 1.7; robot.scale.setScalar(robot.scale.x + (big - robot.scale.x) * Math.min(1, dt * 5))
@@ -147,25 +147,49 @@ function draw(dt) {
   matMeshes.forEach((v, i) => {
     const m = playing && game.mats[i], on = m ? 1 : 0; v.k += (on - v.k) * Math.min(1, dt * 9); v.m.visible = v.k > .02
     v.m.scale.setScalar(Math.max(.01, v.k)); v.fill.visible = !!m && m.hold > 0
-    if (m) { drawMat(v, m.n, m.out ? 'out' : game.phase === 'done' && m.n === game.problem.answer ? 'right' : 'ask')
+    if (m) { v.m.position.x = v.fill.position.x = m.x; v.m.position.z = v.fill.position.z = m.z
+      drawMat(v, m.n, m.out ? 'out' : game.phase === 'done' && m.n === game.problem.answer ? 'right' : 'ask')
       if (m.hold > 0) { v.fill.geometry.dispose(); v.fill.geometry = new THREE.RingGeometry(1.02, 1.17, 48, 1, Math.PI / 2, -Math.PI * 2 * Math.min(1, m.hold / .6)); v.fill.material.side = THREE.DoubleSide } }
   })
-  pointer.visible = !!aim
-  if (aim) pointer.position.set(THREE.MathUtils.clamp(aim.x, -AREA.x, AREA.x), .05, THREE.MathUtils.clamp(aim.z, AREA.far, AREA.near))
+  pointer.visible = !!aim; const { area } = LAYOUTS[layout]
+  if (aim) pointer.position.set(THREE.MathUtils.clamp(aim.x, area.x0, area.x1), .05, THREE.MathUtils.clamp(aim.z, area.far, area.near))
   if (khaan) { mixer.update(dt); const a = Math.atan2(robot.position.x - khaan.position.x, robot.position.z - khaan.position.z); khaan.rotation.y += turn(khaan.rotation.y, a) * Math.min(1, dt * 2); khaan.position.y = .26 + (joy ? Math.abs(Math.sin(joy * 8)) * .3 : 0) }
   if (bits.visible) { bitData.forEach((b, i) => { b.y = Math.max(.06, b.y - b.s * dt * 1.6); b.r += dt * 2.4; tmp.position.set(b.x + Math.sin(b.r) * .3, b.y, b.z); tmp.rotation.set(b.y > .07 ? b.r : Math.PI / 2, b.r * .7, 0); tmp.updateMatrix(); bits.setMatrixAt(i, tmp.matrix) }); bits.instanceMatrix.needsUpdate = true }
   renderer.render(scene, camera)
 }
 
-/** The camera never moves during play, so counting stays easy. Back up until the whole play area fits below the sum. */
-function size() {
-  renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix()
-  const corner = V(0, 0, 0)
-  for (let d = 12; d < 45; d += .25) {
-    camera.position.set(0, d * .84, d * .62 + .5); camera.lookAt(0, 0, .5 - d * .012); camera.updateMatrixWorld()
-    const near = corner.set(5.7, 0, 5.7).project(camera), x = near.x, y = near.y, top = corner.set(0, .8, -3.9).project(camera).y
-    if (x < .97 && y > -.93 && top < 1 - 2 * Math.min(.34, (innerWidth <= 700 ? 200 : 125) / innerHeight)) break
+/** The camera never moves during play, so counting stays easy. Try both layouts and a few tilts, and keep whichever shows
+    everything biggest in the space the sum and the bin leave free. */
+const inset = side => parseFloat(getComputedStyle($('safe'))[`padding${side}`]) || 0
+function aimCamera(name, tilt) {
+  const W = innerWidth, H = innerHeight, short = H <= 500, wide = name === 'wide', { area } = LAYOUTS[name]
+  const top = (short ? 58 : W <= 700 ? 186 : 118) + (short ? 0 : inset('Top')), left = (wide ? (short ? 98 : 118) : 8) + inset('Left')
+  const right = W - 8 - inset('Right'), bottom = H - (wide ? 8 : short ? 28 : W <= 700 ? 108 : 40) - inset('Bottom')
+  const corners = [area.x0 - .6, area.x1 + (wide ? .45 : .6)].flatMap(x => [[area.far - .2, .9], [area.near + .45, 0]].map(([z, y]) => V(x, y, z)))
+  const mid = V((area.x0 + area.x1) / 2, 0, (area.far + area.near) / 2)
+  camera.clearViewOffset(); camera.aspect = W / H; camera.updateProjectionMatrix()
+  for (let d = 9; d < 60; d += .2) {
+    camera.position.set(mid.x, Math.sin(tilt) * d, mid.z + Math.cos(tilt) * d); camera.lookAt(mid); camera.updateMatrixWorld()
+    const p = corners.map(c => c.clone().project(camera)), xs = p.map(q => (q.x + 1) / 2 * W), ys = p.map(q => (1 - q.y) / 2 * H)
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys)
+    if (x1 - x0 > right - left || y1 - y0 > bottom - top) continue
+    camera.setViewOffset(W, H, (x0 + x1 - left - right) / 2, (y0 + y1 - top - bottom) / 2, W, H); camera.updateMatrixWorld()
+    return 1 / d
   }
+  return 0
+}
+function size() {
+  renderer.setSize(innerWidth, innerHeight, false)
+  let best = [0]
+  for (const name of ['tall', 'wide']) for (const deg of [54, 49, 44]) { const s = aimCamera(name, deg * Math.PI / 180); if (s > best[0] * 1.03) best = [s, name, deg * Math.PI / 180] }
+  aimCamera(best[1], best[2]); layout = best[1]; document.body.classList.toggle('wide', layout === 'wide')
+  if (game) setLayout(game, layout)
+  furnish()
+}
+function furnish() {                                        // Khaan and the dock move out of the way of the mats
+  if (!khaan) return
+  const wide = layout === 'wide', [x, z] = wide ? [-7.2, 2.3] : [7.15, -1.1]
+  bed.position.set(x, 0, z); khaan.position.set(x, .26, z); dock.position.set(-7.4, 0, wide ? -.1 : 1.6)
 }
 addEventListener('resize', size); size()
 
@@ -176,13 +200,13 @@ Promise.all([load('./room.glb'), load('./khaan.glb')]).then(([g, k]) => {
   const get = n => g.scene.getObjectByName(n)
   g.scene.traverse(o => { if (o.isMesh) { o.material = paint; o.castShadow = o.receiveShadow = true } })
   robot = get('Robot'); brushes = [get('BrushL'), get('BrushR')]; bunnyGeo = get('Bunny').geometry
-  crumbGeo = get('Crumb').geometry; const dock = get('Dock'), room = get('Room')
-  scene.add(room, dock, robot); dock.position.set(-7.4, 0, 1.6); dock.rotation.y = Math.PI / 2; robot.position.set(0, 0, 1.8)
-  khaan = k.scene; khaan.scale.setScalar(.55); khaan.position.set(7.15, .26, -1.1); khaan.rotation.y = -.8
+  crumbGeo = get('Crumb').geometry; dock = get('Dock'); bed = get('Bed'); const room = get('Room')
+  scene.add(room, dock, bed, robot); dock.rotation.y = Math.PI / 2; robot.position.set(0, 0, 1.8)
+  khaan = k.scene; khaan.scale.setScalar(.55); khaan.rotation.y = -.8
   khaan.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false } }); scene.add(khaan)
   mixer = new THREE.AnimationMixer(khaan); mixer.clipAction(THREE.AnimationClip.findByName(k.animations, 'Idle')).play()
-  document.body.classList.remove('loading'); renderer.setAnimationLoop(frame)
+  furnish(); document.body.classList.remove('loading'); renderer.setAnimationLoop(frame)
 }).catch(e => { console.error(e); $('line').textContent = 'Could not load. Please reload the page.' })
 
-window.robotGame = { get audio() { return audio?.state }, get game() { return game }, get playing() { return playing }, get round() { return round }, level, start, draw, info: renderer.info,
+window.robotGame = { get layout() { return layout }, get audio() { return audio?.state }, get game() { return game }, get playing() { return playing }, get round() { return round }, level, start, draw, info: renderer.info,
   screen: (x, z) => { const v = V(x, 0, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight] } }

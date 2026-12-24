@@ -31,6 +31,10 @@
     padding: .5em 1.7em; box-shadow: 0 7px 0 #c98a24; touch-action: manipulation }
   #play:active { transform: translateY(5px); box-shadow: 0 2px 0 #c98a24 } #play:disabled { opacity: .5 }
   button:focus-visible { outline: 4px solid #fff }
+  @media (max-height: 500px) {
+    #tray { top: 8px; padding: 6px 11px; gap: 5px } #tray i { width: 17px; height: 16px } #sound { top: 6px; width: 44px; height: 44px; padding: 9px }
+    #card { padding: 42px 20px 14px; gap: 4px } h1 { font-size: 38px } p { font-size: 17px } #play { font-size: 24px; box-shadow: 0 4px 0 #c98a24 }
+  }
   @media (max-width: 520px) { #tray { left: 14px; transform: none; gap: 5px } #tray i { width: 17px; height: 16px } }
 </style>
 <script type="importmap">{ "imports": { "three": "../vendor/three.module.js" } }</script>
@@ -38,7 +42,7 @@
 <body>
 <div id="tray" role="img" aria-label="0 of 10 dumplings home"></div>
 <button id="sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
-<div id="card"><a href="../" style="position:fixed;left:14px;top:calc(12px + env(safe-area-inset-top));padding:15px 22px;border-radius:28px;background:#ffffffe6;color:#23303a;font-size:20px;font-weight:700;text-decoration:none">Games</a><h1 id="title">Dumpling Roundup</h1><p id="line">Help Khaan bring the dumplings home!</p><button id="play" disabled>Loading</button></div>
+<div id="card"><a href="../" style="position:fixed;left:14px;top:calc(12px + env(safe-area-inset-top));padding:12px 18px;border-radius:28px;background:#ffffffe6;color:#23303a;font-size:17px;font-weight:700;text-decoration:none">Games</a><h1 id="title">Dumpling Roundup</h1><p id="line">Help Khaan bring the dumplings home!</p><button id="play" disabled>Loading</button></div>
 <script type="module" src="./game.js"></script>
 </body>
 </html>

@@ -1,8 +1,11 @@
 // The math and the vacuuming, with no graphics, so they can be tested on their own.
 // Everything on the floor is a crumb (1) or a dust bunny (10). z runs from the back wall (negative) to the player.
-export const AREA = { x: 5.4, near: 5.5, far: -3.9 }        // where the robot can drive
+// Two room layouts: mats in front of the rug on tall screens, beside it on wide ones. area is where the robot can drive.
+export const LAYOUTS = {
+  tall: { area: { x0: -5.4, x1: 5.4, near: 5.5, far: -3.9 }, mats: [{ x: -3.5, z: 4.5 }, { x: 0, z: 4.5 }, { x: 3.5, z: 4.5 }] },
+  wide: { area: { x0: -5.4, x1: 7.6, near: 2.9, far: -3.9 }, mats: [{ x: 6.9, z: -2.75 }, { x: 6.9, z: -.35 }, { x: 6.9, z: 2.05 }] },
+}
 export const FLOOR = { x: 4.9, near: 2.5, far: -3.5 }       // where dust can be
-export const MATS = [{ x: -3.5, z: 4.5 }, { x: 0, z: 4.5 }, { x: 3.5, z: 4.5 }]
 const SPEED = 5, HOLD = .6
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const LEVELS = [[11, 18], [21, 39], [31, 59], [51, 95]]
@@ -24,7 +27,7 @@ export function makeProblem(kind, level, random = Math.random) {
     // Wrong mats are the answers you get from the usual slips, not random numbers
     const slip = kind === 'sub' ? Math.abs(Math.floor(a / 10) - Math.floor(b / 10)) * 10 + Math.abs(a % 10 - b % 10) : answer - 10
     const near = [answer + 1, answer - 1, answer + 2, answer - 2, answer + 10].sort(() => random() - .5)
-    const wrong = [...new Set([slip, ...near])].filter(n => n > 0 && n !== answer).slice(0, 2)
+    const wrong = [...new Set([slip, ...near])].filter(n => n > 0 && n < 100 && n !== answer).slice(0, 2)
     return { kind, a, b, answer, choices: [answer, ...wrong].sort((p, q) => p - q) }
   }
 }
@@ -42,11 +45,17 @@ function scatter(items, n, random, x0, x1, color) {
   }
 }
 
-export function newRound(problem, random = Math.random) {
+export function newRound(problem, random = Math.random, layout = 'tall') {
   const items = [], { kind, a, b } = problem
   if (kind === 'sub') scatter(items, a, random, -FLOOR.x, FLOOR.x, 0)
   else { scatter(items, a, random, -FLOOR.x, -.5, 0); scatter(items, b, random, .5, FLOOR.x, 1) }
-  return { problem, items, need: kind === 'sub' ? b : a + b, bin: 0, phase: 'clean', misses: 0, mats: [], robot: { x: 0, z: 4.6, face: Math.PI, speed: 0 }, random }
+  return { problem, items, need: kind === 'sub' ? b : a + b, bin: 0, phase: 'clean', misses: 0, mats: [], robot: { x: 0, z: LAYOUTS[layout].area.near - .9, face: Math.PI, speed: 0 }, layout, random }
+}
+/** The screen was turned: move the mats, and the robot if it is now outside. Nothing else changes. */
+export function setLayout(g, layout) {
+  g.layout = layout; const { area, mats } = LAYOUTS[layout]
+  g.mats.forEach((m, i) => Object.assign(m, mats[i], { hold: 0, armed: false }))
+  g.robot.x = clamp(g.robot.x, area.x0, area.x1); g.robot.z = clamp(g.robot.z, area.far, area.near)
 }
 
 /** Ten loose crumbs roll together into a bunny, so what is left always reads as tens and ones. */
@@ -68,10 +77,10 @@ function lineUp(g) {
 }
 
 export function step(g, dt, target) {
-  const events = [], r = g.robot
+  const events = [], r = g.robot, { area, mats } = LAYOUTS[g.layout]
   let want = 0
   if (target && g.phase !== 'done') {
-    const tx = clamp(target.x, -AREA.x, AREA.x) - r.x, tz = clamp(target.z, AREA.far, AREA.near) - r.z, dist = Math.hypot(tx, tz)
+    const tx = clamp(target.x, area.x0, area.x1) - r.x, tz = clamp(target.z, area.far, area.near) - r.z, dist = Math.hypot(tx, tz)
     if (dist > .12) {
       const at = Math.atan2(tx, tz) - r.face, turn = Math.atan2(Math.sin(at), Math.cos(at))
       r.face += clamp(turn, -8 * dt, 8 * dt)
@@ -79,7 +88,7 @@ export function step(g, dt, target) {
     }
   }
   r.speed += (want - r.speed) * Math.min(1, dt * 10)
-  r.x = clamp(r.x + Math.sin(r.face) * r.speed * dt, -AREA.x, AREA.x); r.z = clamp(r.z + Math.cos(r.face) * r.speed * dt, AREA.far, AREA.near)
+  r.x = clamp(r.x + Math.sin(r.face) * r.speed * dt, area.x0, area.x1); r.z = clamp(r.z + Math.cos(r.face) * r.speed * dt, area.far, area.near)
 
   for (const p of [...g.items]) {
     p.wait = Math.max(0, p.wait - dt)
@@ -102,7 +111,7 @@ export function step(g, dt, target) {
 
   if (g.phase === 'clean' && !g.need) {
     g.phase = 'count'; rollUp(g, events)
-    g.mats = MATS.map((m, i) => ({ ...m, n: g.problem.choices[i], hold: 0, out: false, armed: false }))
+    g.mats = mats.map((m, i) => ({ ...m, n: g.problem.choices[i], hold: 0, out: false, armed: false }))
     events.push({ type: 'cleaned' })
   } else if (g.phase === 'count') for (const m of g.mats) {
     const on = Math.hypot(m.x - r.x, m.z - r.z) < .95

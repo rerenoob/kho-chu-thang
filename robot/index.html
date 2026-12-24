@@ -27,7 +27,7 @@
   #say { font-size: clamp(19px, 2.7vmin, 26px); min-height: 1.3em }
   #bin { position: fixed; right: 14px; top: calc(82px + env(safe-area-inset-top)); width: 92px; padding: 10px; border-radius: 22px; background: #23303ae0; color: #fff; pointer-events: none;
     display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 15px }
-  #tens { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center } #tens i { width: 32px; height: 32px; border-radius: 50%; background: #b9b3d3; color: #3a2f5c; font: 800 15px/32px inherit; font-style: normal; text-align: center }
+  #tens { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center } #tens i { width: 32px; height: 32px; border-radius: 50%; background: #b9b3d3; color: #3a2f5c; font-size: 15px; font-weight: 800; line-height: 32px; font-style: normal; text-align: center }
   #ones { display: grid; grid-template-columns: repeat(5, 11px); gap: 4px } #ones i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #ffffff55 } #ones i.in { background: #f0a83a; border-color: #f0a83a }
   #rooms { position: fixed; bottom: calc(12px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; gap: 9px; pointer-events: none }
   #rooms i { width: 15px; height: 15px; border-radius: 50%; border: 3px solid #fff; background: #ffffff55 } #rooms i.in { background: #35b8a6 }
@@ -38,16 +38,32 @@
   #pick button { min-width: 170px; padding: 14px 26px 18px; border-radius: 30px; background: #fff; box-shadow: 0 7px 0 #8fb8b0; font-size: clamp(21px, 3vmin, 27px) }
   #pick button:active { transform: translateY(5px); box-shadow: 0 2px 0 #8fb8b0 } #pick b { display: block; font-size: 58px; line-height: 1; color: #0f7d70 }
   body:not(.play) .game, body.play #card { display: none !important } body.loading #pick { visibility: hidden }
-  @media (max-width: 700px) { #board { top: calc(78px + env(safe-area-inset-top)) } #bin { top: calc(200px + env(safe-area-inset-top)) } #pick button { min-width: 100px; padding: 12px 16px 16px } }
+  /* Wide layout: the bin and the round dots stay in the left margin, clear of the floor */
+  .wide #bin { right: auto; left: calc(14px + env(safe-area-inset-left)) } .wide #rooms { left: calc(14px + env(safe-area-inset-left)); transform: none }
+  #stop { left: calc(14px + env(safe-area-inset-left)) } #sound { right: calc(14px + env(safe-area-inset-right)) }
+  /* A phone held sideways */
+  @media (max-height: 500px) {
+    .corner { top: 8px; height: 44px } #stop { padding: 0 16px; font-size: 17px } #sound { width: 44px; padding: 10px } #sound svg { width: 24px; height: 24px }
+    #board { top: 8px; display: flex; align-items: center; gap: 14px; height: 44px; padding: 0 18px; min-width: 0; white-space: nowrap } #sum { font-size: 27px } #say { font-size: 16px; min-height: 0 }
+    #bin { top: 60px; width: 78px; padding: 7px; gap: 5px; border-radius: 16px; font-size: 13px } #tens { gap: 3px } #tens i { width: 19px; height: 19px; line-height: 19px; font-size: 10px } #ones { grid-template-columns: repeat(5, 9px) } #ones i { width: 9px; height: 9px }
+    #rooms { bottom: 10px; gap: 5px } #rooms i { width: 11px; height: 11px; border-width: 2px }
+    #card { padding: 10px 14px 12px; gap: 2px } h1 { font-size: 36px } #line { font-size: 17px } #pick { gap: 12px; flex-wrap: nowrap }
+    #pick button { min-width: 118px; padding: 6px 16px 9px; border-radius: 20px; font-size: 16px; box-shadow: 0 4px 0 #8fb8b0 } #pick b { font-size: 32px }
+  }
+  /* A phone held upright: the bin sits on the empty floor below the mats */
+  @media (max-width: 700px) and (min-height: 501px) {
+    #bin, .wide #bin { top: auto !important; right: auto; left: 50%; transform: translateX(-50%); bottom: calc(40px + env(safe-area-inset-bottom)); width: auto; max-width: 94vw; flex-direction: row; padding: 8px 16px; gap: 12px }
+    #tens { flex-wrap: nowrap; gap: 3px } #tens i { width: 19px; height: 19px; line-height: 19px; font-size: 10px } #board { top: calc(78px + env(safe-area-inset-top)) } #pick button { min-width: 100px; padding: 12px 16px 16px } }
 </style>
 <script type="importmap">{ "imports": { "three": "../vendor/three.module.js" } }</script>
 </head>
 <body class="loading">
+<div id="safe" style="position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"></div>
 <div id="board" class="game" aria-live="polite"><div id="sum"></div><div id="say"></div></div>
 <div id="bin" class="game" aria-hidden="true"><span>Bin</span><div id="tens"></div><div id="ones"></div></div>
 <div id="rooms" class="game" aria-hidden="true"></div>
 <button id="stop" class="corner game">Stop</button>
-<div id="card"><a href="../" style="position:fixed;left:14px;top:calc(12px + env(safe-area-inset-top));padding:15px 22px;border-radius:28px;background:#ffffffe6;color:#23303a;font-size:20px;font-weight:700;text-decoration:none">Games</a><h1 id="title">Bíp</h1><p id="line">Help the robot clean up!</p>
+<div id="card"><a href="../" style="position:fixed;left:14px;top:calc(12px + env(safe-area-inset-top));padding:12px 18px;border-radius:28px;background:#ffffffe6;color:#23303a;font-size:17px;font-weight:700;text-decoration:none">Games</a><h1 id="title">Bíp</h1><p id="line">Help the robot clean up!</p>
   <div id="pick"><button data-kind="add"><b>+</b>Add</button><button data-kind="sub"><b>−</b>Take away</button><button data-kind="mix"><b>+ −</b>Both</button></div></div>
 <button id="sound" class="corner" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
 <script type="module" src="./game.js"></script>

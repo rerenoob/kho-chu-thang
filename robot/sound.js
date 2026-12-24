@@ -62,6 +62,11 @@ export function makeSounds(ctx, out = ctx.destination) {
     toBase() { note(784, .12, .055, 0, 1, 'triangle'); note(587, .2, .055, .13, 1, 'triangle') },
     docked() { note(440, .1, .06, 0, 1, 'triangle'); note(659, .1, .06, .1, 1, 'triangle'); note(880, .3, .06, .2, 1, 'triangle') },
     empty() { whoosh(1800, 300, .7, .28, .25) },            // the base sucks the bin empty
+    bark(k = 1) { for (const d of [0, .17 / k]) { note(430 * k, .1 / k, .075, d, .45, 'triangle'); note(215 * k, .11 / k, .05, d, .5, 'sawtooth'); whoosh(900, 420, .09, .12, d) } },
+    boing() { note(200, .26, .08, 0, 1.9, 'triangle'); note(330, .18, .03, .05, 1.5) },
+    rustle() { whoosh(2600, 1500, .16, .12); whoosh(1900, 2900, .2, .1, .13) },
+    click(on) { note(on ? 1200 : 900, .04, .05, 0, .8, 'triangle'); if (on) note(660, .4, .03, .06) },
+    chime(i) { note([523, 587, 659, 784, 880, 1047][i % 6], .5, .06, 0, 1, 'triangle') },
     roll() { note(494, .2, .05, .1, 1.3) },
     turnOn() { [523, 659, 784].forEach((f, i) => note(f, .16, .05, i * .11, 1, 'triangle')); note(1047, .32, .055, .36, 1, 'triangle') },
     asks() { note(659, .14, .055, .1, 1, 'triangle'); note(880, .24, .055, .25, 1.02, 'triangle') },

@@ -2,7 +2,8 @@ import * as THREE from 'three'
 import { GLTFLoader } from '../vendor/loaders/GLTFLoader.js'
 import { makeSounds } from './sound.js'
 import { onTap, unlock } from './unlock.js'
-import { DOCK, LAYOUTS, goHome, TOP, makeProblem, newRound, setLayout, step } from './clean.js'
+import { makeFun } from './fun.js'
+import { bedsFor, DOCK, LAYOUTS, goHome, TOP, makeProblem, newRound, setLayout, step } from './clean.js'
 
 const $ = id => document.getElementById(id), V = (x, y, z) => new THREE.Vector3(x, y, z)
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -15,13 +16,13 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enable
 const canvas = renderer.domElement; document.body.prepend(canvas)
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xcfe6e0)
 const camera = new THREE.PerspectiveCamera(36, 1, .5, 90)
-scene.add(new THREE.HemisphereLight(0xffffff, 0xd9bd98, 2))
+const sky = new THREE.HemisphereLight(0xffffff, 0xd9bd98, 2); scene.add(sky)
 const sun = new THREE.DirectionalLight(0xfff0d8, 1.9); sun.position.set(-6, 14, 6); sun.castShadow = true
 sun.shadow.mapSize.set(1536, 1536); sun.shadow.bias = -.0005; sun.shadow.normalBias = .03
 Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 34 }); scene.add(sun)
 const paint = new THREE.MeshLambertMaterial({ vertexColors: true })
 
-let layout = 'tall', robot, dock, bed, bunnyGeo, crumbGeo, khaan, mixer, brushes = []
+let beds = [], models = {}, layout = 'tall', fun = null, robot, dock, bunnyGeo, crumbGeo, brushes = []
 const crumbMats = [GOLD, PINK].map(color => new THREE.MeshLambertMaterial({ color }))
 const views = new Map()                                     // floor item -> its mesh
 const flying = []                                           // things on their way into the robot
@@ -68,12 +69,17 @@ $('sound').onclick = () => { soundOn = !soundOn; showSound(); try { localStorage
 document.addEventListener('visibilitychange', () => { if (audio) document.hidden ? audio.suspend() : audio.resume() })
 
 // ---------- Finger ----------
-let finger = null, touchId = null
+let finger = null, touchId = null, tapped = null      // tapped: a toy or the dog under the finger, until it moves
 const ray = new THREE.Raycaster(), floor = new THREE.Plane(V(0, 1, 0), 0), spot = V(0, 0, 0)
 const place = e => { finger = { x: e.clientX / innerWidth * 2 - 1, y: 1 - e.clientY / innerHeight * 2 } }
-canvas.addEventListener('pointerdown', e => { if (touchId !== null && e.pointerType !== 'mouse') return; touchId = e.pointerId; try { canvas.setPointerCapture(e.pointerId) } catch {} place(e); wake() })
-canvas.addEventListener('pointermove', e => { if (e.pointerId === touchId) place(e) })
-for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(n, e => { if (e.pointerId === touchId) touchId = finger = null })
+canvas.addEventListener('pointerdown', e => { if (touchId !== null && e.pointerType !== 'mouse') return; touchId = e.pointerId; try { canvas.setPointerCapture(e.pointerId) } catch {}
+  place(e); wake(); const on = playing && fun?.at(finger, camera); tapped = on ? { on, x: e.clientX, y: e.clientY, t: performance.now() } : null; if (on && on !== 'dock') finger = null })
+canvas.addEventListener('pointermove', e => { if (e.pointerId !== touchId) return
+  if (tapped && Math.hypot(e.clientX - tapped.x, e.clientY - tapped.y) < 22) return
+  tapped = null; place(e) })                                  // sliding off a toy drives as usual
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(n, e => { if (e.pointerId !== touchId) return
+  const t = tapped; touchId = finger = tapped = null; if (!t || !playing || n !== 'pointerup') return
+  if (t.on === 'dock') { if (performance.now() - t.t < 400) $('base').click() } else fun.tap(t.on) })
 for (const n of ['gesturestart', 'contextmenu']) document.addEventListener(n, e => e.preventDefault())
 function target() { if (!finger) return null; ray.setFromCamera(finger, camera); return ray.ray.intersectPlane(floor, spot) ? { x: spot.x, z: spot.z } : null }
 
@@ -95,10 +101,10 @@ function deal() {
   for (const it of [...views.keys()]) drop(it)
   const k = kind === 'mix' ? (round % 2 ? 'add' : 'sub') : kind, old = game?.robot
   game = newRound(makeProblem(k, level[k]), Math.random, layout); if (old) Object.assign(game.robot, old, { speed: 0 })
-  nextAt = 0; board()
+  game.beds = beds; nextAt = 0; board()
 }
 function start(k) { kind = k; round = 0; game = null; playing = true; bits.visible = false; document.body.classList.add('play'); touchId = finger = null; wake(); play('turnOn'); deal() }
-function menu(title, line) { playing = false; aim = null; document.body.classList.remove('play'); $('title').textContent = title; $('line').textContent = line; for (const it of [...views.keys()]) drop(it) }
+function menu(title, line) { playing = false; fun?.rest(); aim = null; document.body.classList.remove('play'); $('title').textContent = title; $('line').textContent = line; for (const it of [...views.keys()]) drop(it) }
 for (const b of document.querySelectorAll('#pick button')) b.onclick = () => start(b.dataset.kind)
 $('base').onclick = () => { if (!playing || game.docked || game.phase === 'done') return; touchId = finger = null; goHome(game); play('toBase') }
 $('stop').onclick = () => { play('turnOff'); bits.visible = false; menu('Bíp', 'Help the robot clean up!') }
@@ -108,6 +114,7 @@ function tick(dt) {
   motor(Math.min(1, game.robot.speed / 5))
   aim = target()
   for (const e of step(game, dt, aim)) {
+    if (e.type === 'bump') { fun.bump(e.name); continue }
     if (e.type === 'suck') { const m = drop(e.item); if (m) { scene.add(m); Object.assign(m.userData, { t: 0, x: m.position.x, z: m.position.z }); flying.push(m) }
       e.item.v === 10 ? play('bunny') : play('crumb', game.bin % 10 || 10) }
     if (e.type === 'pop') { drop(e.item); for (const c of e.crumbs) view(c, { x: c.fx, z: c.fz }); play('puff') }
@@ -164,7 +171,7 @@ function draw(dt) {
   })
   pointer.visible = !!aim; const { area } = LAYOUTS[layout]
   if (aim) pointer.position.set(THREE.MathUtils.clamp(aim.x, area.x0, area.x1), .05, THREE.MathUtils.clamp(aim.z, area.far, area.near))
-  if (khaan) { mixer.update(dt); const a = Math.atan2(robot.position.x - khaan.position.x, robot.position.z - khaan.position.z); khaan.rotation.y += turn(khaan.rotation.y, a) * Math.min(1, dt * 2); khaan.position.y = .26 + (joy ? Math.abs(Math.sin(joy * 8)) * .3 : 0) }
+  fun?.draw(dt, { robot, playing, joy, calm, near: layout === 'wide' ? 2.4 : 3 })
   if (bits.visible) { bitData.forEach((b, i) => { b.y = Math.max(.06, b.y - b.s * dt * 1.6); b.r += dt * 2.4; tmp.position.set(b.x + Math.sin(b.r) * .3, b.y, b.z); tmp.rotation.set(b.y > .07 ? b.r : Math.PI / 2, b.r * .7, 0); tmp.updateMatrix(); bits.setMatrixAt(i, tmp.matrix) }); bits.instanceMatrix.needsUpdate = true }
   renderer.render(scene, camera)
 }
@@ -173,7 +180,7 @@ function draw(dt) {
     everything biggest in the space the sum and the bin leave free. */
 const inset = side => parseFloat(getComputedStyle($('safe'))[`padding${side}`]) || 0
 function aimCamera(name, tilt) {
-  const W = innerWidth, H = innerHeight, short = H <= 500, wide = name === 'wide', { area } = LAYOUTS[name]
+  const W = innerWidth, H = innerHeight, short = H <= 500, wide = name === 'wide', { view: area } = LAYOUTS[name]
   const top = (short ? 58 : W <= 700 ? 186 : 118) + (short ? 0 : inset('Top')), left = (wide ? (short ? 98 : 118) : 8) + inset('Left')
   const right = W - 8 - inset('Right'), bottom = H - (wide ? 8 : short ? 28 : W <= 700 ? 108 : 40) - inset('Bottom')
   const corners = [area.x0 - .6, area.x1 + (wide ? .45 : .6)].flatMap(x => [[DOCK.z - .75, .8], [area.near + .45, 0]].map(([z, y]) => V(x, y, z)))
@@ -197,27 +204,31 @@ function size() {
   if (game) setLayout(game, layout)
   furnish()
 }
-function furnish() {                                        // Khaan and the dock move out of the way of the mats
-  if (!khaan) return
-  const wide = layout === 'wide', [x, z] = wide ? [-7.2, 2.3] : [7.15, -1.1]
-  bed.position.set(x, 0, z); khaan.position.set(x, .26, z); dock.position.set(DOCK.x, 0, DOCK.z - .55)
+function furnish() {                                        // the dog beds move out of the way of the mats
+  if (!fun) return
+  beds = bedsFor(layout === 'wide' ? 'wide' : innerWidth / innerHeight < .85 ? 'upright' : 'tall'); if (game) game.beds = beds   // upright screens have room below the mats
+  for (const { name, x, z } of beds) models[name].bed.position.set(x, 0, z)
+  dock.position.set(DOCK.x, 0, DOCK.z - .55); if (!playing) fun.home()
 }
 addEventListener('resize', size); size()
 
 let last = 0
 const frame = now => { const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; tick(dt); draw(dt) }
 const load = url => new Promise((ok, no) => new GLTFLoader().load(url, ok, undefined, no))
-Promise.all([load('./room.glb'), load('./khaan.glb')]).then(([g, k]) => {
+Promise.all(['room', 'khaan', 'alii', 'pisa'].map(n => load(`./${n}.glb`))).then(([g, ...dogs]) => {
   const get = n => g.scene.getObjectByName(n)
   g.scene.traverse(o => { if (o.isMesh) { o.material = paint; o.castShadow = o.receiveShadow = true } })
   robot = get('Robot'); brushes = [get('BrushL'), get('BrushR')]; bunnyGeo = get('Bunny').geometry
-  crumbGeo = get('Crumb').geometry; dock = get('Dock'); bed = get('Bed'); const room = get('Room')
-  scene.add(room, dock, bed, robot); dock.scale.setScalar(1.25); robot.position.set(0, 0, 1.8)
-  khaan = k.scene; khaan.scale.setScalar(.55); khaan.rotation.y = -.8
-  khaan.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false } }); scene.add(khaan)
-  mixer = new THREE.AnimationMixer(khaan); mixer.clipAction(THREE.AnimationClip.findByName(k.animations, 'Idle')).play()
+  crumbGeo = get('Crumb').geometry; dock = get('Dock'); const room = get('Room')
+  const toys = ['Sofa', 'Shelf', 'Lamp', 'Plant', 'ToyBox'].map(get); scene.add(room, get('Window'), ...toys, dock, robot); dock.scale.setScalar(1.25); robot.position.set(0, 0, 1.8)
+  for (const [i, name] of ['Khaan', 'Alii', 'Pisa'].entries()) {
+    const root = dogs[i].scene, bed = get('Bed' + name), mixer = new THREE.AnimationMixer(root), clip = n => mixer.clipAction(THREE.AnimationClip.findByName(dogs[i].animations, n)).play()
+    root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false } }); scene.add(root, bed)
+    models[name] = { root, bed, mixer, idle: clip('Idle'), trot: clip('Trot') }
+  }
+  fun = makeFun({ scene, models, dock, toys, play, sky, sun })
   furnish(); document.body.classList.remove('loading'); renderer.setAnimationLoop(frame)
 }).catch(e => { console.error(e); $('line').textContent = 'Could not load. Please reload the page.' })
 
-window.robotGame = { get layout() { return layout }, get audio() { return audio?.state }, get game() { return game }, get playing() { return playing }, get round() { return round }, level, start, draw, info: renderer.info,
+window.robotGame = { get fun() { return fun }, camera, get layout() { return layout }, get audio() { return audio?.state }, get game() { return game }, get playing() { return playing }, get round() { return round }, level, start, draw, info: renderer.info,
   screen: (x, z) => { const v = V(x, 0, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight] } }

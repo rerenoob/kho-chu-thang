@@ -1,13 +1,24 @@
 // The math and the vacuuming, with no graphics, so they can be tested on their own.
 // Everything on the floor is a crumb (1) or a dust bunny (10). z runs from the back wall (negative) to the player.
-// Two room layouts: mats in front of the rug on tall screens, beside it on wide ones. area is where the robot can drive.
+// Two room layouts: mats in front of the rug on tall screens, beside it on wide ones. area is where the robot can drive;
+// view is what the camera must show.
+// Where the dogs sleep, for each room layout ('upright' is the tall layout on a narrow screen)
+export const BEDS = {
+  wide: { Khaan: [-7.2, 2.3], Alii: [-7.2, .15], Pisa: [5.2, -4.5] },
+  tall: { Khaan: [7.15, -1.1], Alii: [-7.2, .4], Pisa: [5.2, -4.5] },
+  upright: { Khaan: [3.6, 7.5], Alii: [-3.6, 7.5], Pisa: [5.2, -4.5] },
+}
+export const bedsFor = name => Object.entries(BEDS[name]).map(([name, [x, z]]) => ({ name, x, z }))
 export const DOCK = { x: .95, z: -4.3 }                     // where the robot parks
 export const LAYOUTS = {
-  tall: { area: { x0: -5.4, x1: 5.4, near: 5.5, far: -4.3 }, mats: [{ x: -3.5, z: 4.5 }, { x: 0, z: 4.5 }, { x: 3.5, z: 4.5 }] },
-  wide: { area: { x0: -5.4, x1: 7.6, near: 2.9, far: -4.3 }, mats: [{ x: 6.9, z: -2.75 }, { x: 6.9, z: -.35 }, { x: 6.9, z: 2.05 }] },
+  tall: { area: { x0: -6.1, x1: 6.1, near: 5.9, far: -4.9 }, view: { x0: -5.4, x1: 5.4, near: 5.5, far: -4.3 }, mats: [{ x: -3.5, z: 4.5 }, { x: 0, z: 4.5 }, { x: 3.5, z: 4.5 }] },
+  wide: { area: { x0: -6.1, x1: 7.6, near: 2.9, far: -4.9 }, view: { x0: -5.4, x1: 7.6, near: 2.9, far: -4.3 }, mats: [{ x: 6.9, z: -2.75 }, { x: 6.9, z: -.35 }, { x: 6.9, z: 2.05 }] },
 }
 export const FLOOR = { x: 4.9, near: 2.5, far: -3.5 }       // where dust can be
-const SPEED = 5, HOLD = .6
+// Furniture the robot bumps into. The dog beds are added by the game (g.beds), because they move with the layout.
+const SOLIDS = [{ name: 'Sofa', x0: -4.8, x1: 0, z0: -7, z1: -4.98 }, { name: 'Shelf', x0: 2.3, x1: 4.9, z0: -7, z1: -5.5 }, { name: 'ToyBox', x0: -8.1, x1: -6.65, z0: -2.75, z1: -1.65 },
+  { name: 'Lamp', x0: -6.6, x1: -6.6, z0: -5.9, z1: -5.9, r: .6 }, { name: 'Plant', x0: 6.7, x1: 6.7, z0: -5.7, z1: -5.7, r: .6 }]
+const BODY = .72, SPEED = 5, HOLD = .6
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const LEVELS = [[11, 18], [21, 39], [31, 59], [51, 95]]
 export const TOP = LEVELS.length - 1
@@ -50,7 +61,7 @@ export function newRound(problem, random = Math.random, layout = 'tall') {
   const items = [], { kind, a, b } = problem
   if (kind === 'sub') scatter(items, a, random, -FLOOR.x, FLOOR.x, 0)
   else { scatter(items, a, random, -FLOOR.x, -.5, 0); scatter(items, b, random, .5, FLOOR.x, 1) }
-  return { problem, items, need: kind === 'sub' ? b : a + b, bin: 0, phase: 'clean', going: false, docked: false, misses: 0, mats: [], robot: { x: 0, z: LAYOUTS[layout].area.near - .9, face: Math.PI, speed: 0 }, layout, random }
+  return { problem, items, need: kind === 'sub' ? b : a + b, bin: 0, phase: 'clean', going: false, docked: false, misses: 0, mats: [], robot: { x: 0, z: layout === 'wide' ? 2 : 4.6, face: Math.PI, speed: 0 }, beds: [], touching: new Set(), layout, random }
 }
 /** The screen was turned: move the mats, and the robot if it is now outside. Nothing else changes. */
 export function setLayout(g, layout) {
@@ -96,6 +107,15 @@ export function step(g, dt, target) {
   }
   r.speed += (want - r.speed) * Math.min(1, dt * 10)
   r.x = clamp(r.x + Math.sin(r.face) * r.speed * dt, area.x0, area.x1); r.z = clamp(r.z + Math.cos(r.face) * r.speed * dt, area.far, area.near)
+
+  for (const s of [...SOLIDS, ...g.beds.map(b => ({ name: b.name, x0: b.x, x1: b.x, z0: b.z, z1: b.z, r: .95 }))]) {
+    const x = r.x - clamp(r.x, s.x0, s.x1), z = r.z - clamp(r.z, s.z0, s.z1), d = Math.hypot(x, z) || .001, gap = BODY + (s.r || 0)
+    if (d > gap + .2) g.touching.delete(s.name)
+    if (d >= gap) continue
+    r.x = clamp(r.x + x / d * (gap - d), area.x0, area.x1); r.z = clamp(r.z + z / d * (gap - d), area.far, area.near)
+    if (!g.touching.has(s.name)) { if (r.speed > .25) events.push({ type: 'bump', name: s.name }); g.touching.add(s.name) }   // once per bump, not while leaning on it
+    r.speed = Math.min(r.speed, 1.5)
+  }
 
   for (const p of [...g.items]) {
     p.wait = Math.max(0, p.wait - dt)

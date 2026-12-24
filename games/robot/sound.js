@@ -1,0 +1,69 @@
+// All of Bíp's sounds, made here (no recordings). Everything goes through one volume and a limiter, so nothing can get loud.
+export function makeSounds(ctx, out = ctx.destination) {
+  const master = ctx.createGain(), limit = ctx.createDynamicsCompressor()
+  Object.assign(limit.threshold, { value: -16 }); limit.ratio.value = 12; limit.attack.value = .003; limit.release.value = .15
+  master.connect(limit).connect(out)
+  const hiss = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = hiss.getChannelData(0)
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
+
+  const make = (kind, set) => { const n = ctx['create' + kind](); for (const [k, v] of Object.entries(set)) n[k] instanceof AudioParam ? n[k].value = v : n[k] = v; return n }
+  function note(f, len = .16, vol = .07, delay = 0, slide = 1, type = 'sine') {
+    const t = ctx.currentTime + delay, o = make('Oscillator', { type }), g = ctx.createGain()
+    o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * slide, t + len)
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + len)
+    o.connect(g).connect(master); o.start(t); o.stop(t + len + .02)
+  }
+  function whoosh(from, to, len, vol, delay = 0) {          // air rushing in
+    const t = ctx.currentTime + delay, s = make('BufferSource', { buffer: hiss }), f = make('BiquadFilter', { type: 'bandpass', Q: 1.6 }), g = ctx.createGain()
+    f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + len)
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + len * .35); g.gain.exponentialRampToValueAtTime(.0001, t + len)
+    s.connect(f).connect(g).connect(master); s.start(t, Math.random()); s.stop(t + len + .02)
+  }
+
+  // The motor: a low hum, a whirr and soft air, all following how fast Bíp drives. Mostly above 250 Hz, because an iPad's
+  // small speakers hardly play anything lower
+  let motor = null
+  function startMotor() {
+    const gain = make('Gain', { gain: 0 }), soft = make('BiquadFilter', { type: 'lowpass', frequency: 1300, Q: .4 })
+    const hum = make('Oscillator', { type: 'triangle', frequency: 147 }), humGain = make('Gain', { gain: .3 }), whirr = make('Oscillator', { type: 'sawtooth', frequency: 295 }), whirrGain = make('Gain', { gain: .17 })
+    const air = make('BufferSource', { buffer: hiss, loop: true }), airFilter = make('BiquadFilter', { type: 'bandpass', frequency: 620, Q: .7 }), airGain = make('Gain', { gain: 1.1 })
+    const brush = make('Oscillator', { frequency: 7 }), flutter = make('Gain', { gain: .22 })
+    hum.connect(humGain).connect(gain); whirr.connect(whirrGain).connect(gain); air.connect(airFilter).connect(airGain).connect(gain); brush.connect(flutter).connect(airGain.gain)
+    gain.connect(soft).connect(master)
+    const parts = [hum, whirr, air, brush]; for (const p of parts) p.start()
+    motor = { gain, hum, whirr, airFilter, brush, parts, last: -1 }
+  }
+  return {
+    note,
+    /** speed 0 to 1 while Bíp is switched on, or null when it is off */
+    motor(speed) {
+      const t = ctx.currentTime
+      if (speed === null) {                                 // winds down, then lets go
+        if (!motor) return
+        const m = motor; motor = null
+        m.gain.gain.setTargetAtTime(0, t, .18); m.hum.frequency.setTargetAtTime(70, t, .3); m.whirr.frequency.setTargetAtTime(140, t, .3)
+        for (const p of m.parts) p.stop(t + 1.4)
+        return
+      }
+      if (!motor) startMotor()
+      if (Math.abs(speed - motor.last) < .03) return
+      motor.last = speed
+      motor.gain.gain.setTargetAtTime(.03 + .04 * speed, t, .12)
+      motor.hum.frequency.setTargetAtTime(147 + 34 * speed, t, .12); motor.whirr.frequency.setTargetAtTime(295 + 72 * speed, t, .12)
+      motor.airFilter.frequency.setTargetAtTime(620 + 330 * speed, t, .12); motor.brush.frequency.setTargetAtTime(7 + 8 * speed, t, .12)
+    },
+    crumb(n) {                                              // climbs one step for each crumb up to ten
+      whoosh(600, 2200, .16, .2); note(1500 + Math.random() * 500, .03, .02, .1, .7, 'triangle')
+      note(440 * 2 ** ([0, 2, 4, 5, 7, 9, 11, 12, 14, 16][n - 1] / 12), .16, .075, .07, 1.04)
+    },
+    bunny() { whoosh(320, 1500, .38, .3); note(330, .3, .08, .12, 1.6) },
+    puff() { whoosh(1500, 450, .3, .2); note(520, .16, .05, 0, 1.6); note(780, .14, .04, .08, 1.3) },
+    roll() { note(494, .2, .05, .1, 1.3) },
+    turnOn() { [523, 659, 784].forEach((f, i) => note(f, .16, .05, i * .11, 1, 'triangle')); note(1047, .32, .055, .36, 1, 'triangle') },
+    asks() { note(659, .14, .055, .1, 1, 'triangle'); note(880, .24, .055, .25, 1.02, 'triangle') },
+    notYet() { note(300, .22, .035) },                      // quiet and plain, never a buzzer
+    right() { [523, 659, 784, 1047].forEach((f, i) => note(f, .3, .06, i * .12)) },
+    allClean() { [784, 659, 784, 1047, 1319].forEach((f, i) => note(f, i === 4 ? .6 : .2, .055, i * .16, 1, 'triangle')) },
+    turnOff() { [784, 587, 392].forEach((f, i) => note(f, .18, .045, i * .13, 1, 'triangle')) },
+  }
+}

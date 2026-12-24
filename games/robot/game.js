@@ -1,0 +1,188 @@
+import * as THREE from 'three'
+import { GLTFLoader } from '../vendor/loaders/GLTFLoader.js'
+import { makeSounds } from './sound.js'
+import { AREA, MATS, TOP, makeProblem, newRound, step } from './clean.js'
+
+const $ = id => document.getElementById(id), V = (x, y, z) => new THREE.Vector3(x, y, z)
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+const ROUNDS = 5, GOLD = 0xe89a24, PINK = 0xe85d88
+const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), ease = t => 1 - (1 - t) ** 3
+
+// ---------- Scene ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap
+const canvas = renderer.domElement; document.body.prepend(canvas)
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xcfe6e0)
+const camera = new THREE.PerspectiveCamera(36, 1, .5, 90)
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd9bd98, 2))
+const sun = new THREE.DirectionalLight(0xfff0d8, 1.9); sun.position.set(-6, 14, 6); sun.castShadow = true
+sun.shadow.mapSize.set(1536, 1536); sun.shadow.bias = -.0005; sun.shadow.normalBias = .03
+Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 34 }); scene.add(sun)
+const paint = new THREE.MeshLambertMaterial({ vertexColors: true })
+
+let robot, bunnyGeo, crumbGeo, khaan, mixer, brushes = []
+const crumbMats = [GOLD, PINK].map(color => new THREE.MeshLambertMaterial({ color }))
+const views = new Map()                                     // floor item -> its mesh
+const flying = []                                           // things on their way into the robot
+function view(item, from) {
+  const m = new THREE.Mesh(item.v === 10 ? bunnyGeo : crumbGeo, item.v === 10 ? paint : crumbMats[item.color])
+  m.castShadow = true; m.userData = { t: 0, from, spin: Math.random() * 6, phase: Math.random() * 6 }
+  scene.add(m); views.set(item, m); return m
+}
+function drop(item) { const m = views.get(item); if (m) { scene.remove(m); views.delete(item) } return m }
+
+// Number mats
+const matMeshes = MATS.map(p => {
+  const c = document.createElement('canvas'); c.width = c.height = 256
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.1), new THREE.MeshBasicMaterial({ map: t, transparent: true }))
+  m.rotation.x = -Math.PI / 2; m.position.set(p.x, .035, p.z); m.visible = false; scene.add(m)
+  const fill = new THREE.Mesh(new THREE.RingGeometry(1.02, 1.17, 48, 1, 0, .001), new THREE.MeshBasicMaterial({ color: 0x0f9d8c }))
+  fill.rotation.x = -Math.PI / 2; fill.position.set(p.x, .045, p.z); scene.add(fill)
+  return { m, c, t, fill, shown: '', k: 0 }
+})
+function drawMat(v, n, state) {
+  const key = n + state; if (v.shown === key) return; v.shown = key
+  const x = v.c.getContext('2d'); x.clearRect(0, 0, 256, 256)
+  x.fillStyle = { ask: '#ffffff', out: '#b9c4c4', right: '#35b8a6' }[state]; x.beginPath(); x.arc(128, 128, 122, 0, 7); x.fill()
+  x.lineWidth = 10; x.strokeStyle = state === 'out' ? '#a5b1b1' : '#0f7d70'; x.beginPath(); x.arc(128, 128, 116, 0, 7); x.stroke()
+  x.fillStyle = state === 'right' ? '#fff' : state === 'out' ? '#7d8a8a' : '#23303a'; x.font = '800 128px ui-rounded, system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, 128, 138)
+  v.t.needsUpdate = true
+}
+const pointer = new THREE.Mesh(new THREE.RingGeometry(.24, .36, 36), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8 }))
+pointer.rotation.x = -Math.PI / 2; pointer.position.y = .05; scene.add(pointer)
+const bits = new THREE.InstancedMesh(new THREE.PlaneGeometry(.17, .25), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), 80), tmp = new THREE.Object3D()
+bits.frustumCulled = false; bits.visible = false; scene.add(bits)
+const bitData = Array.from({ length: 80 }, (_, i) => (bits.setColorAt(i, new THREE.Color([0xf2b441, 0xe8795e, 0x35b8a6, 0xffffff, 0x9a8fc8][i % 5])), {}))
+
+// ---------- Soft sounds ----------
+let audio, sounds, soundOn = true
+try { soundOn = localStorage.getItem('robot-sound') !== 'off' } catch {}
+const showSound = () => $('sound').setAttribute('aria-pressed', soundOn); showSound()
+function wake() { try { if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); sounds = makeSounds(audio) } if (audio.state !== 'running') audio.resume() } catch {} }
+const play = (name, ...a) => { if (soundOn && sounds) sounds[name](...a) }
+const motor = speed => sounds?.motor(soundOn ? speed : null)
+$('sound').onclick = () => { soundOn = !soundOn; showSound(); try { localStorage.setItem('robot-sound', soundOn ? 'on' : 'off') } catch {} if (soundOn) { wake(); play('note', 660, .12) } else motor(null) }
+document.addEventListener('visibilitychange', () => { if (audio) document.hidden ? audio.suspend() : audio.resume() })
+
+// ---------- Finger ----------
+let finger = null, touchId = null
+const ray = new THREE.Raycaster(), floor = new THREE.Plane(V(0, 1, 0), 0), spot = V(0, 0, 0)
+const place = e => { finger = { x: e.clientX / innerWidth * 2 - 1, y: 1 - e.clientY / innerHeight * 2 } }
+canvas.addEventListener('pointerdown', e => { if (touchId !== null && e.pointerType !== 'mouse') return; touchId = e.pointerId; try { canvas.setPointerCapture(e.pointerId) } catch {} place(e); wake() })
+canvas.addEventListener('pointermove', e => { if (e.pointerId === touchId) place(e) })
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(n, e => { if (e.pointerId === touchId) touchId = finger = null })
+for (const n of ['gesturestart', 'contextmenu']) document.addEventListener(n, e => e.preventDefault())
+function target() { if (!finger) return null; ray.setFromCamera(finger, camera); return ray.ray.intersectPlane(floor, spot) ? { x: spot.x, z: spot.z } : null }
+
+// ---------- Game ----------
+let game = null, playing = false, kind = 'mix', round = 0, clock = 0, aim = null, nextAt = 0, happy = 0
+const level = { add: 0, sub: 0 }                            // rises after a round with no misses; forgotten when the page closes
+const span = (cls, t) => `<span class="${cls}">${t}</span>`
+function board() {
+  const p = game.problem, two = p.kind === 'add' ? 'b two' : 'b'
+  $('sum').innerHTML = `${span('a', p.a)} ${p.kind === 'add' ? '+' : '−'} ${span(two, p.b)} = ${span('q', game.phase === 'done' ? p.answer : '?')}`
+  $('say').textContent = game.phase === 'clean' ? (p.kind === 'add' ? 'Vacuum it all up' : game.bin ? `${game.need} more` : `Vacuum up ${p.b}`)
+    : game.phase === 'count' ? (game.misses ? 'Count them. Try another mat' : p.kind === 'add' ? 'How many altogether?' : 'How many are left?') : 'Yes!'
+  const tens = Math.floor(game.bin / 10), ones = game.bin % 10
+  $('tens').innerHTML = '<i>10</i>'.repeat(tens); $('ones').innerHTML = Array.from({ length: 10 }, (_, i) => `<i class="${i < ones ? 'in' : ''}"></i>`).join('')
+  $('rooms').innerHTML = Array.from({ length: ROUNDS }, (_, i) => `<i class="${i < round + (game.phase === 'done') ? 'in' : ''}"></i>`).join('')
+}
+function deal() {
+  for (const it of [...views.keys()]) drop(it)
+  const k = kind === 'mix' ? (round % 2 ? 'add' : 'sub') : kind, old = game?.robot
+  game = newRound(makeProblem(k, level[k])); if (old) Object.assign(game.robot, old, { speed: 0 })
+  nextAt = 0; board()
+}
+function start(k) { kind = k; round = 0; game = null; playing = true; bits.visible = false; document.body.classList.add('play'); touchId = finger = null; wake(); play('turnOn'); deal() }
+function menu(title, line) { playing = false; aim = null; document.body.classList.remove('play'); $('title').textContent = title; $('line').textContent = line; for (const it of [...views.keys()]) drop(it) }
+for (const b of document.querySelectorAll('#pick button')) b.onclick = () => start(b.dataset.kind)
+$('stop').onclick = () => { play('turnOff'); bits.visible = false; menu('Bíp', 'Help the robot clean up!') }
+
+function tick(dt) {
+  clock += dt; if (!playing) return motor(null)
+  motor(Math.min(1, game.robot.speed / 5))
+  aim = target()
+  for (const e of step(game, dt, aim)) {
+    if (e.type === 'suck') { const m = drop(e.item); if (m) { scene.add(m); Object.assign(m.userData, { t: 0, x: m.position.x, z: m.position.z }); flying.push(m) }
+      e.item.v === 10 ? play('bunny') : play('crumb', game.bin % 10 || 10) }
+    if (e.type === 'pop') { drop(e.item); for (const c of e.crumbs) view(c, { x: c.fx, z: c.fz }); play('puff') }
+    if (e.type === 'roll') { for (const c of e.items) drop(c); view(e.bunny); play('roll') }
+    if (e.type === 'cleaned') play('asks')
+    if (e.type === 'notyet') play('notYet')
+    if (e.type === 'right') {
+      happy = clock; play('right'); nextAt = clock + 2.6
+      const k = game.problem.kind; if (!game.misses) level[k] = Math.min(TOP, level[k] + (round % 2 || kind === 'mix' ? 1 : 0))
+    }
+    board()
+  }
+  if (nextAt && clock > nextAt) {
+    if (++round < ROUNDS) return deal()
+    nextAt = 0; play('allClean'); bits.visible = !calm
+    for (const b of bitData) Object.assign(b, { x: (Math.random() - .5) * 13, y: 5 + Math.random() * 6, z: (Math.random() - .5) * 9, s: .9 + Math.random() * .8, r: Math.random() * 6 })
+    game.robot.home = true; menu('All clean!', 'Thank you for helping!')
+  }
+}
+
+function draw(dt) {
+  const r = playing ? game.robot : null
+  if (r) { robot.position.set(r.x, 0, r.z); robot.rotation.y = r.face } else {   // on the start screen it rolls to the middle and looks at the player
+    const f = Math.min(1, dt * 3); robot.position.lerp(V(0, 0, 1.8), f); robot.rotation.y += turn(robot.rotation.y, Math.sin(clock * .7) * .25) * f }
+  const joy = clock - happy < 1.2 && playing && !calm ? clock - happy : 0
+  robot.rotation.y += joy ? ease(joy / 1.2) * Math.PI * 2 : 0
+  const big = playing ? 1.12 : 1.7; robot.scale.setScalar(robot.scale.x + (big - robot.scale.x) * Math.min(1, dt * 5))
+  brushes.forEach((b, i) => { b.rotation.y += (i ? 1 : -1) * dt * (r ? 3 + r.speed * 2.4 : 1.5) })
+
+  if (playing) for (const it of game.items) {
+    const m = views.get(it) || view(it), u = m.userData; u.t += dt
+    const a = u.from ? ease(Math.min(1, u.t / .5)) : 1, pop = Math.min(1, u.t / .3)
+    m.position.set(u.from ? u.from.x + (it.x - u.from.x) * a : it.x, u.from ? Math.sin(a * Math.PI) * .7 : 0, u.from ? u.from.z + (it.z - u.from.z) * a : it.z)
+    if (it.v === 10) { const w = calm ? 0 : Math.sin(clock * 2.4 + u.phase) * .025; m.scale.set(1.08 - w, 1.08 + w, 1.08 - w).multiplyScalar(.6 + .4 * ease(pop)); m.rotation.y = Math.sin(clock * .6 + u.phase) * .15 }
+    else { m.scale.setScalar(1.15 * (u.from ? 1 : ease(pop))); m.rotation.y = u.spin }
+  }
+  for (const m of [...flying]) {
+    const t = (m.userData.t += dt / .22); if (t >= 1) { scene.remove(m); flying.splice(flying.indexOf(m), 1); continue }
+    m.position.set(m.userData.x + (robot.position.x - m.userData.x) * t, 0, m.userData.z + (robot.position.z - m.userData.z) * t); m.scale.setScalar(1.1 * (1 - t * .9))
+  }
+  matMeshes.forEach((v, i) => {
+    const m = playing && game.mats[i], on = m ? 1 : 0; v.k += (on - v.k) * Math.min(1, dt * 9); v.m.visible = v.k > .02
+    v.m.scale.setScalar(Math.max(.01, v.k)); v.fill.visible = !!m && m.hold > 0
+    if (m) { drawMat(v, m.n, m.out ? 'out' : game.phase === 'done' && m.n === game.problem.answer ? 'right' : 'ask')
+      if (m.hold > 0) { v.fill.geometry.dispose(); v.fill.geometry = new THREE.RingGeometry(1.02, 1.17, 48, 1, Math.PI / 2, -Math.PI * 2 * Math.min(1, m.hold / .6)); v.fill.material.side = THREE.DoubleSide } }
+  })
+  pointer.visible = !!aim
+  if (aim) pointer.position.set(THREE.MathUtils.clamp(aim.x, -AREA.x, AREA.x), .05, THREE.MathUtils.clamp(aim.z, AREA.far, AREA.near))
+  if (khaan) { mixer.update(dt); const a = Math.atan2(robot.position.x - khaan.position.x, robot.position.z - khaan.position.z); khaan.rotation.y += turn(khaan.rotation.y, a) * Math.min(1, dt * 2); khaan.position.y = .26 + (joy ? Math.abs(Math.sin(joy * 8)) * .3 : 0) }
+  if (bits.visible) { bitData.forEach((b, i) => { b.y = Math.max(.06, b.y - b.s * dt * 1.6); b.r += dt * 2.4; tmp.position.set(b.x + Math.sin(b.r) * .3, b.y, b.z); tmp.rotation.set(b.y > .07 ? b.r : Math.PI / 2, b.r * .7, 0); tmp.updateMatrix(); bits.setMatrixAt(i, tmp.matrix) }); bits.instanceMatrix.needsUpdate = true }
+  renderer.render(scene, camera)
+}
+
+/** The camera never moves during play, so counting stays easy. Back up until the whole play area fits below the sum. */
+function size() {
+  renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix()
+  const corner = V(0, 0, 0)
+  for (let d = 12; d < 45; d += .25) {
+    camera.position.set(0, d * .84, d * .62 + .5); camera.lookAt(0, 0, .5 - d * .012); camera.updateMatrixWorld()
+    const near = corner.set(5.7, 0, 5.7).project(camera), x = near.x, y = near.y, top = corner.set(0, .8, -3.9).project(camera).y
+    if (x < .97 && y > -.93 && top < 1 - 2 * Math.min(.34, (innerWidth <= 700 ? 200 : 125) / innerHeight)) break
+  }
+}
+addEventListener('resize', size); size()
+
+let last = 0
+const frame = now => { const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; tick(dt); draw(dt) }
+const load = url => new Promise((ok, no) => new GLTFLoader().load(url, ok, undefined, no))
+Promise.all([load('./room.glb'), load('./khaan.glb')]).then(([g, k]) => {
+  const get = n => g.scene.getObjectByName(n)
+  g.scene.traverse(o => { if (o.isMesh) { o.material = paint; o.castShadow = o.receiveShadow = true } })
+  robot = get('Robot'); brushes = [get('BrushL'), get('BrushR')]; bunnyGeo = get('Bunny').geometry
+  crumbGeo = get('Crumb').geometry; const dock = get('Dock'), room = get('Room')
+  scene.add(room, dock, robot); dock.position.set(-7.4, 0, 1.6); dock.rotation.y = Math.PI / 2; robot.position.set(0, 0, 1.8)
+  khaan = k.scene; khaan.scale.setScalar(.55); khaan.position.set(7.15, .26, -1.1); khaan.rotation.y = -.8
+  khaan.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false } }); scene.add(khaan)
+  mixer = new THREE.AnimationMixer(khaan); mixer.clipAction(THREE.AnimationClip.findByName(k.animations, 'Idle')).play()
+  document.body.classList.remove('loading'); renderer.setAnimationLoop(frame)
+}).catch(e => { console.error(e); $('line').textContent = 'Could not load. Please reload the page.' })
+
+window.robotGame = { get audio() { return audio?.state }, get game() { return game }, get playing() { return playing }, get round() { return round }, level, start, draw, info: renderer.info,
+  screen: (x, z) => { const v = V(x, 0, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight] } }

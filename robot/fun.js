@@ -30,7 +30,7 @@ export function makeFun({ scene, models, dock, toys, play, sky, sun }) {
   const dogs = Object.entries(DOGS).map(([name, nature]) => {
     const { root, mixer, clips, bed } = models[name], moves = {}
     for (const c of clips) { const a = moves[c.name] = mixer.clipAction(c); if (ONCE.has(c.name)) { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true } a.setEffectiveWeight(0); a.play() }
-    return { name, nature, root, mixer, moves, bed, neck: root.getObjectByName('Neck'), head: root.getObjectByName('Head'), now: '', fade: .3, left: 0, mood: nature.rest[0], change: 5 + Math.random() * 6, look: 0, turning: false, arrived: true, box: hit(name, [1.7, 1.6, 2], scene, V(0, 0, 0)), run: null, hop: 1, from: V(0, 0, 0), size: .5, wait: null, met: false }
+    return { name, nature, root, mixer, moves, bed, neck: root.getObjectByName('Neck'), head: root.getObjectByName('Head'), now: '', fade: .3, left: 0, mood: nature.rest[0], change: 5 + Math.random() * 6, look: 0, turned: [], turning: false, arrived: true, box: hit(name, [1.7, 1.6, 2], scene, V(0, 0, 0)), run: null, hop: 1, from: V(0, 0, 0), size: .5, wait: null, met: false }
   }), dogNamed = Object.fromEntries(dogs.map(d => [d.name, d]))
   const riders = []                                         // bottom to top: more than one makes a tower
 
@@ -157,12 +157,13 @@ export function makeFun({ scene, models, dock, toys, play, sky, sun }) {
         }
         d.moves.Run.timeScale = c ? clamp(pace / 3.6, .9, 1.9) : .7; d.moves.Trot.timeScale = clamp(pace / 2, .7, 1.7); d.moves.Walk.timeScale = 1.2
         for (const [n, a] of Object.entries(d.moves)) { const w = a.getEffectiveWeight(), k = dt / d.fade; if (n === d.now ? w < 1 : w > 0) a.setEffectiveWeight(n === d.now ? Math.min(1, w + k) : Math.max(0, w - k)) }
+        for (const [b, q] of d.turned) b.quaternion.copy(q); d.turned.length = 0      // undo last frame's head turn: the mixer skips bones whose move holds still, so turns would pile up and spin the head
         d.mixer.update(dt)
 
         // The head follows Bíp or the ball, half in the neck and half in the head
         off = turn(d.root.rotation.y, Math.atan2(look.x - p.x, look.z - p.z))
         d.look += ((up || c || EYES_BUSY.has(d.now) || d.left > 0 || Math.abs(off) > 2 ? 0 : clamp(off, -1.05, 1.05)) - d.look) * Math.min(1, dt * (2 + nature.lively * 3))
-        if (Math.abs(d.look) > .01) for (const b of [d.neck, d.head]) { b.parent.getWorldQuaternion(hold); aside.setFromAxisAngle(UP, d.look / 2); b.quaternion.premultiply(hold).premultiply(aside).premultiply(hold.invert()) }
+        if (Math.abs(d.look) > .01) for (const b of [d.neck, d.head]) { d.turned.push([b, b.quaternion.clone()]); b.parent.getWorldQuaternion(hold); aside.setFromAxisAngle(UP, d.look / 2); b.quaternion.premultiply(hold).premultiply(aside).premultiply(hold.invert()) }
 
         d.box.position.set(p.x, p.y + (up ? .45 : .7), p.z); d.box.rotation.y = d.root.rotation.y; d.box.scale.set(1, up ? .5 : 1, 1).multiplyScalar(up ? .75 : 1); d.box.updateMatrixWorld()
         const beside = playing && inBed && d.name !== 'Pisa' && Math.hypot(robot.position.x - d.bed.position.x, robot.position.z - d.bed.position.z) < 2.7

@@ -4,7 +4,7 @@ const FILES = {
  "dumplings/herd.js": "4c46c55e01a4aaf29847f1ac61d71a91369d997cffa4bb435e0f7cb5ae181997",
  "dumplings/": "aae64680245988ce9d807087d64aa0d092ed2a22443554badfbcd8753f96147d",
  "dumplings/khaan.glb": "129a0d6eae5793edfbdca7b6d4f8d515c20d46c9fdcdb17dc72345c3ad70afeb",
- "dumplings/moves.js": "6e580d126bb8c9a0b33cb27db350a89b4f4083cd68281b139a54d6e9affcc2f5",
+ "dumplings/moves.js": "3ef06f5a7fe21926dd688745742164ac6b36d2d5d76a530f54237f440c24cc9f",
  "dumplings/unlock.js": "0b7f9ee98ff578a87faa183ef919ebf51a5fcc58ab3e23cfb0ea819dfb8b6bef",
  "dumplings.jpg": "30d501b024c2750639a055b36154384dab6922d2352a43240128db2cea448291",
  "icon.png": "6e71694baecf8990fbea8181808ba5c66a26290997f662183cd30e7d7d82e8c0",
@@ -13,7 +13,7 @@ const FILES = {
  "offline.js": "33b474c71326fdb5972eeff43f7551457dc4938cb44113c10746a2d9da8b6915",
  "robot/alii.glb": "58c2645841fc3899f988d36b1bbc7b8fcd8502b93dbcbe924f76d91303837369",
  "robot/clean.js": "974f5d336329d96db01548cd303488f5857778fcfdb7bd6324c35fc4fe102109",
- "robot/fun.js": "eb63f682a02af93be083ca1cdad4092e37a958bcb37e95a61cc0c017e7f91ef6",
+ "robot/fun.js": "51d5c591d1c2fab1bceca5623556ce25c98a2600aa9ba35f4b46ee00492eddda",
  "robot/game.js": "10c6d851a5e0f385b62ae346cbc6128414fb12723c23689970c8255d0290e8a6",
  "robot/": "020f44cd5ccc7ccb5090d5a91fc21530e745f8cb9f7aff7d62acbff829570d76",
  "robot/khaan.glb": "129a0d6eae5793edfbdca7b6d4f8d515c20d46c9fdcdb17dc72345c3ad70afeb",
@@ -28,7 +28,7 @@ const FILES = {
  "vendor/utils/BufferGeometryUtils.js": "fd5a27dce7880979e264b79395d35f123a86835a9ef5b90dc5b4db697abc40c6",
  "vendor/utils/SkeletonUtils.js": "b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f"
 } // path: sha256 of its contents
-const CACHE = 'games-b903f2aeab0f'
+const CACHE = 'games-c021cbd607ec'
 const at = path => new URL(path, registration.scope).href
 const hex = buffer => [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, '0')).join('')
 const good = async (response, hash) => response?.ok && hex(await crypto.subtle.digest('SHA-256', await response.clone().arrayBuffer())) === hash

@@ -7,6 +7,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), pick = a => a[Math.floor
 export function makeMoves(root, clips, calm) {
   const mixer = new THREE.AnimationMixer(root), moves = {}, bones = ['Neck', 'Head'].map(n => root.getObjectByName(n))
   for (const c of clips) { const a = moves[c.name] = mixer.clipAction(c); if (ONCE.includes(c.name)) { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true } a.setEffectiveWeight(0); a.play() }
+  const turned = []
   let now = '', fade = .3, left = 0, waiting = 0, mood = 'Idle', change = 0, look = 0, cheers = 0
   function show(name, f = .3, force = false) {              // moves that play once finish first, unless forced
     if (now === name && !(force && left <= 0) || left > 0 && !force) return
@@ -33,9 +34,10 @@ export function makeMoves(root, clips, calm) {
       }
       moves.Run.timeScale = clamp(speed / 4, .9, 1.7); moves.Trot.timeScale = clamp(speed / 2.4, .8, 1.6); moves.Walk.timeScale = 1.2
       for (const [n, a] of Object.entries(moves)) { const w = a.getEffectiveWeight(), k = dt / fade; if (n === now ? w < 1 : w > 0) a.setEffectiveWeight(n === now ? Math.min(1, w + k) : Math.max(0, w - k)) }
+      for (const [b, q] of turned) b.quaternion.copy(q); turned.length = 0      // undo last frame's head turn: the mixer skips bones whose move holds still, so turns would pile up and spin the head
       mixer.update(dt)
       look += ((HEAD_FREE.includes(now) && Math.abs(watch) < 2 ? clamp(watch, -1, 1) : 0) - look) * Math.min(1, dt * 4)
-      if (Math.abs(look) > .01) for (const b of bones) { b.parent.getWorldQuaternion(hold); aside.setFromAxisAngle(UP, look / 2); b.quaternion.premultiply(hold).premultiply(aside).premultiply(hold.invert()) }
+      if (Math.abs(look) > .01) for (const b of bones) { turned.push([b, b.quaternion.clone()]); b.parent.getWorldQuaternion(hold); aside.setFromAxisAngle(UP, look / 2); b.quaternion.premultiply(hold).premultiply(aside).premultiply(hold.invert()) }
     },
   }
 }

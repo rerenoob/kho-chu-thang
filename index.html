@@ -7,6 +7,8 @@
 <meta name="robots" content="noindex">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#cfe6e0">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon.png">
 <link rel="icon" href="data:,">
 <style>
   * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent }
@@ -18,6 +20,7 @@
   img { width: 100%; height: auto; aspect-ratio: 10 / 7; object-fit: cover; border-radius: 24px; display: block; margin-bottom: 16px }
   @media (max-height: 500px) { body { padding: 12px } main { gap: 16px; max-width: 640px; grid-template-columns: 1fr 1fr } a { padding: 9px 9px 12px; border-radius: 24px } img { aspect-ratio: 16 / 9; border-radius: 17px; margin-bottom: 8px } }
   span { font-size: clamp(25px, 3.6vmin, 34px) }
+  #offline { position: fixed; bottom: calc(6px + env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center; font-size: 15px; pointer-events: none }
 </style>
 </head>
 <body>
@@ -25,5 +28,7 @@
   <a href="./robot/"><img src="./robot.jpg" alt="" width="900" height="630"><span>Bíp the Robot</span></a>
   <a href="./dumplings/"><img src="./dumplings.jpg" alt="" width="900" height="630"><span>Dumpling Roundup</span></a>
 </main>
+<p id="offline" role="status"></p>
+<script src="./offline.js"></script>
 </body>
 </html>

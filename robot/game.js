@@ -222,9 +222,9 @@ Promise.all(['room', 'khaan', 'alii', 'pisa'].map(n => load(`./${n}.glb`))).then
   crumbGeo = get('Crumb').geometry; dock = get('Dock'); const room = get('Room')
   const toys = ['Sofa', 'Shelf', 'Lamp', 'Plant', 'ToyBox'].map(get); scene.add(room, get('Window'), ...toys, dock, robot); dock.scale.setScalar(1.25); robot.position.set(0, 0, 1.8)
   for (const [i, name] of ['Khaan', 'Alii', 'Pisa'].entries()) {
-    const root = dogs[i].scene, bed = get('Bed' + name), mixer = new THREE.AnimationMixer(root), clip = n => mixer.clipAction(THREE.AnimationClip.findByName(dogs[i].animations, n)).play()
+    const root = dogs[i].scene, bed = get('Bed' + name), mixer = new THREE.AnimationMixer(root)
     root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false } }); scene.add(root, bed)
-    models[name] = { root, bed, mixer, idle: clip('Idle'), trot: clip('Trot') }
+    models[name] = { root, bed, mixer, clips: dogs[0].animations }      // Khaan's file carries the moves for all three
   }
   fun = makeFun({ scene, models, dock, toys, play, sky, sun })
   furnish(); document.body.classList.remove('loading'); renderer.setAnimationLoop(frame)

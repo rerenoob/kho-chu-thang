@@ -10,13 +10,13 @@ const FILES = {
  "": "429cfb6412ab2995e31b27245fb79663f546090a8d482de1128943f3bb6446fc",
  "manifest.json": "707f1049815b88cedc71b34e256eb2e3de8d7ae7dc3879c0c937b52aba49f6d5",
  "offline.js": "33b474c71326fdb5972eeff43f7551457dc4938cb44113c10746a2d9da8b6915",
- "robot/alii.glb": "6af4745d196eb9e34dd6924ad636d0fac6cb8569f73bf0b5f101c725fa5dfcfd",
+ "robot/alii.glb": "58c2645841fc3899f988d36b1bbc7b8fcd8502b93dbcbe924f76d91303837369",
  "robot/clean.js": "974f5d336329d96db01548cd303488f5857778fcfdb7bd6324c35fc4fe102109",
- "robot/fun.js": "1605d87fc92c536c82709d1114ca97cb6d7324dbbc08cb09eee4d41fecd70768",
- "robot/game.js": "9be3c31f5b08a720e3bd3347321e93d23e8bef28ad2b1655646c7d3a13ce5a16",
+ "robot/fun.js": "eb63f682a02af93be083ca1cdad4092e37a958bcb37e95a61cc0c017e7f91ef6",
+ "robot/game.js": "10c6d851a5e0f385b62ae346cbc6128414fb12723c23689970c8255d0290e8a6",
  "robot/": "020f44cd5ccc7ccb5090d5a91fc21530e745f8cb9f7aff7d62acbff829570d76",
- "robot/khaan.glb": "6e760a9ad2a6bd8bcddbf457e4c8d68fcff5bee3cc66aeffd09e4cb7543e3298",
- "robot/pisa.glb": "260a21678b5187cf6cdbb3a31c1227020263387be254c666faf6c625398c0254",
+ "robot/khaan.glb": "129a0d6eae5793edfbdca7b6d4f8d515c20d46c9fdcdb17dc72345c3ad70afeb",
+ "robot/pisa.glb": "83883d68bd9a3af6d3bee99bd6fe88dea66a2ea1c332087bd8354ef161d08aca",
  "robot/room.glb": "29a4a843b1381c58b339df56a35330712b55c365f2b414de046a89160c1dc87f",
  "robot/sound.js": "4a5d6fe7281dbb76e9bfa90746f8a06c138ce3a76245b460524b98c9475a29ee",
  "robot/unlock.js": "0b7f9ee98ff578a87faa183ef919ebf51a5fcc58ab3e23cfb0ea819dfb8b6bef",
@@ -27,7 +27,7 @@ const FILES = {
  "vendor/utils/BufferGeometryUtils.js": "fd5a27dce7880979e264b79395d35f123a86835a9ef5b90dc5b4db697abc40c6",
  "vendor/utils/SkeletonUtils.js": "b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f"
 } // path: sha256 of its contents
-const CACHE = 'games-02c07b370b91'
+const CACHE = 'games-7e74dc9d4eb2'
 const at = path => new URL(path, registration.scope).href
 const hex = buffer => [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, '0')).join('')
 const good = async (response, hash) => response?.ok && hex(await crypto.subtle.digest('SHA-256', await response.clone().arrayBuffer())) === hash

@@ -5,10 +5,13 @@ const DAY = new THREE.Color(0xcfe6e0), DUSK = new THREE.Color(0x3c3f68), SKY = n
 
 // Khaan bounces at everything. Alii is quiet and loves fetch. Pisa is the grandpa: naps, hears late, takes it slow.
 export const DOGS = {
-  Khaan: { fast: 7.8, tires: .5, slow: 3, stamina: 6, late: 0, bark: 1, lively: 1 },
-  Alii: { fast: 6.9, tires: .45, slow: 3, stamina: 4.5, late: 0, bark: 1.25, lively: .7 },
-  Pisa: { fast: 4.4, tires: .25, slow: 2.6, stamina: 2, late: 1, bark: .72, lively: .35 },
+  Khaan: { fast: 7.8, tires: .5, slow: 3, stamina: 6, late: 0, bark: 1, lively: 1, home: 3.3, rest: ['Sit', 'Idle', 'Bow'], tricks: ['Scratch', 'Tilt', 'Jump', 'Belly', 'Shake'], ride: 'Sit', back: 'Shake', yay: 'Jump' },
+  Alii: { fast: 6.9, tires: .45, slow: 3, stamina: 4.5, late: 0, bark: 1.25, lively: .7, home: 3, rest: ['Lie', 'Sit', 'Wiggle'], tricks: ['Tilt', 'Belly', 'Stretch', 'Shake'], ride: 'Sit', back: 'Belly', yay: 'Jump' },
+  Pisa: { fast: 4.4, tires: .25, slow: 2.6, stamina: 2, late: 1, bark: .72, lively: .35, home: 2.2, rest: ['Sleep', 'Sleep', 'Sploot'], tricks: ['Stretch', 'Scratch'], ride: 'Lie', back: 'Stretch', yay: 'Tilt' },
 }
+const ONCE = new Set(['Tilt', 'Bark', 'Shake', 'Scratch', 'Belly', 'Stretch', 'Jump'])
+const EYES_BUSY = new Set(['Sleep', 'Belly', 'Scratch', 'Stretch', 'Shake', 'Bark'])            // moves that need the head for themselves
+const FLAT = new Set(['Sleep', 'Sploot', 'Lie', 'Belly'])                                       // lying down: the body doesn't turn
 function picture(w, h, paint) { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t }
 
 export function makeFun({ scene, models, dock, toys, play, sky, sun }) {
@@ -25,8 +28,9 @@ export function makeFun({ scene, models, dock, toys, play, sky, sun }) {
   const love = (dog, n) => rise(hearts, dog, n)
 
   const dogs = Object.entries(DOGS).map(([name, nature]) => {
-    const { root, mixer, idle, trot, bed } = models[name]; idle.time = Math.random() * 3
-    return { name, nature, root, mixer, idle, trot, bed, box: hit(name, [1.7, 1.6, 2], scene, V(0, 0, 0)), run: null, trotting: 0, hop: 1, from: V(0, 0, 0), size: .5, cheer: 9, wait: null, met: false }
+    const { root, mixer, clips, bed } = models[name], moves = {}
+    for (const c of clips) { const a = moves[c.name] = mixer.clipAction(c); if (ONCE.has(c.name)) { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true } a.setEffectiveWeight(0); a.play() }
+    return { name, nature, root, mixer, moves, bed, neck: root.getObjectByName('Neck'), head: root.getObjectByName('Head'), now: '', fade: .3, left: 0, mood: nature.rest[0], change: 5 + Math.random() * 6, look: 0, turning: false, arrived: true, box: hit(name, [1.7, 1.6, 2], scene, V(0, 0, 0)), run: null, hop: 1, from: V(0, 0, 0), size: .5, wait: null, met: false }
   }), dogNamed = Object.fromEntries(dogs.map(d => [d.name, d]))
   const riders = []                                         // bottom to top: more than one makes a tower
 
@@ -38,22 +42,36 @@ export function makeFun({ scene, models, dock, toys, play, sky, sun }) {
   const bulb = new THREE.PointLight(0xffc877, 0, 17, 1.4); bulb.position.set(-6.3, 3, -4.9); scene.add(bulb)
   const glow = new THREE.Mesh(new THREE.CylinderGeometry(.39, .63, .77, 32), new THREE.MeshBasicMaterial({ color: 0xffe59a, transparent: true, opacity: 0 })); glow.position.set(-6.6, 2.8, -5.9); scene.add(glow)
 
-  let lampOn = false, dusk = 0, toss = null, notes = 0, since = 0, known = false, clock = 0, nap = 0
+  let lampOn = false, dusk = 0, toss = null, notes = 0, since = 0, known = false, clock = 0, nap = 0, still = 0; const was = V(0, 0, 0)
+  const UP = V(0, 1, 0), hold = new THREE.Quaternion(), aside = new THREE.Quaternion()
   const squish = new Map(), ray = new THREE.Raycaster(), seat = V(0, 0, 0), riding = d => riders.includes(d)
-  function leap(d, on) {                                    // onto Bíp, or home to bed
+  /** Blend into a move. Moves that play once are left alone until they finish, unless now is set. */
+  function show(d, name, fade = .3, now = false) {
+    if (!now && (d.now === name || d.left > 0)) return
+    const a = d.moves[name]; if (ONCE.has(name)) { a.reset(); d.left = a.getClip().duration - .3 } else { d.left = 0; if (!a.getEffectiveWeight()) a.time = Math.random() * a.getClip().duration }
+    d.now = name; d.fade = fade
+  }
+  function leap(d, on) {                                    // onto Bíp, or up into bed
     if (riding(d)) riders.splice(riders.indexOf(d), 1)
     if (on) riders.push(d)
-    d.run = null; d.hop = 0; d.from.copy(d.root.position)
+    d.run = null; d.hop = 0; d.arrived = on; d.from.copy(d.root.position)
   }
-  const flee = d => { d.run = { t: 0, calm: 0, x: d.root.position.x, z: d.root.position.z, vx: 0, vz: 0, air: 0, leap: 0 }; d.hop = 1; play('bark', d.nature.bark); love(d, 1) }
+  const onFoot = (d, home) => { const { x, y, z } = d.root.position; d.run = { t: 0, calm: 0, x, y, z, vx: 0, vz: 0, air: 0, leap: 0, home }; d.hop = 1 }
+  function trotHome(d) { if (riding(d)) riders.splice(riders.indexOf(d), 1); d.run ? d.run.home = true : onFoot(d, true) }      // down from Bíp and back to bed on its own feet
+  const flee = d => { onFoot(d, false); play('bark', d.nature.bark); love(d, 1) }
   const later = (d, fn) => { if (d.nature.late) { d.wait = { t: d.nature.late, fn }; rise(zs, d, 1) } else fn() }
 
   /** The chase: quick at first, then slowly tiring, so every dog is caught in the end. */
   function chase(d, dt, robot, near) {
     const c = d.run, ax = c.x - robot.position.x, az = c.z - robot.position.z, gap = Math.hypot(ax, az) || .01, close = gap < 3.6
-    c.t += dt; c.air = Math.min(1, c.air + dt / .45); c.calm = close ? 0 : c.calm + dt
+    c.t += dt; c.air = Math.min(1, c.air + dt / .45); if (c.calm > 4) c.home = true; c.calm = close ? 0 : c.calm + dt
     let x = 0, z = 0, speed = 0
     if (c.leap > 0) { c.leap -= dt; x = c.lx; z = c.lz; speed = 6.5 }                                                    // in the air, over Bíp's back
+    else if (c.home) {                                      // back to bed at an easy trot, around Bíp if it is in the way
+      x = d.bed.position.x - c.x; z = d.bed.position.z - c.z; const far = Math.hypot(x, z) || .01; speed = d.nature.home * Math.min(1, .45 + c.t); x /= far; z /= far
+      if (far < 1.25) return leap(d, false)
+      if (c.t > .5 && gap < 1.7 && (x * ax + z * az) / gap < .5) { const side = x * az - z * ax > 0 ? -1 : 1, k = (1.7 - gap) * 1.6; x += ax / gap * k - az / gap * side * k; z += az / gap * k + ax / gap * side * k }
+    }
     else if (close) {                                       // of 16 ways to run, take the one that ends farthest from Bíp with room to spare
       let best = -9
       for (let i = 0; i < 16; i++) {
@@ -63,39 +81,40 @@ export function makeFun({ scene, models, dock, toys, play, sky, sun }) {
         if (score > best) { best = score; x = u; z = w }
       }
       speed = Math.max(d.nature.slow, d.nature.fast - c.t * d.nature.tires)
-    } else if (c.calm > 4) { x = d.bed.position.x - c.x; z = d.bed.position.z - c.z; speed = 2.6; if (Math.hypot(x, z) < 2.4) return leap(d, false) }   // nobody is chasing: back to bed
+    }
     for (const o of dogs) if (o !== d && o.run) { const ox = c.x - o.run.x, oz = c.z - o.run.z, od = Math.hypot(ox, oz) || .01; if (od < 1.5) { x += ox / od; z += oz / od; speed = Math.max(speed, 1.5) } }
     const l = Math.hypot(x, z) || 1, f = Math.min(1, dt * 6); c.vx += (x / l * speed - c.vx) * f; c.vz += (z / l * speed - c.vz) * f
     c.x += c.vx * dt; c.z += c.vz * dt
-    if (c.air >= 1 && c.calm < 4) { c.x = clamp(c.x, -5.3, 5.3); c.z = clamp(c.z, -3.7, near + .2) }
+    if (c.home) return
+    if (c.air >= 1) { c.x = clamp(c.x, -5.3, 5.3); c.z = clamp(c.z, -3.7, near + .2) }
     if (gap < 1.3 && c.t > .8 && c.t < d.nature.stamina && !(c.leap > 0)) {                                             // cornered but not tired yet: jump over
       const l = gap || 1; c.leap = .45; c.air = 0; c.lx = -ax / l; c.lz = -az / l; play('bark', d.nature.bark * 1.1)
     } else if (c.t > d.nature.stamina && gap < 1.25) { play('bark', d.nature.bark); love(d, 4); leap(d, true) }                            // caught: hop on for a ride
   }
 
   return {
-    get state() { return { lampOn, tossing: !!toss, riders: riders.map(d => d.name), running: dogs.filter(d => d.run).map(d => d.name), at: Object.fromEntries(dogs.map(d => [d.name, [d.root.position.x, d.root.position.z]])) } },
+    get state() { return { lampOn, tossing: !!toss, riders: riders.map(d => d.name), running: dogs.filter(d => d.run).map(d => d.name), moves: Object.fromEntries(dogs.map(d => [d.name, d.now])), at: Object.fromEntries(dogs.map(d => [d.name, [d.root.position.x, d.root.position.z]])) } },
     at(finger, camera) { if (!finger) return null; ray.setFromCamera(finger, camera); return ray.intersectObjects(boxes, false)[0]?.object.name || null },
-    home() { for (const d of dogs) { d.root.position.set(d.bed.position.x, .24, d.bed.position.z); d.from.copy(d.root.position) } },
-    rest() { for (const d of dogs) { d.wait = null; if (riding(d) || d.run) leap(d, false) } },
+    home() { for (const d of dogs) { if (riding(d)) riders.splice(riders.indexOf(d), 1); d.run = null; d.hop = 1; d.arrived = true; d.root.position.set(d.bed.position.x, .24, d.bed.position.z); d.from.copy(d.root.position) } },
+    rest() { for (const d of dogs) { d.wait = null; if (riding(d) || d.run) trotHome(d) } },
     tap(name) {
       const d = dogNamed[name]
       if (d) {
         known = true; if (d.hop < 1 || d.wait) return
-        love(d, 3); if (d.run) { d.cheer = 0; return play('bark', d.nature.bark) }
-        if (riding(d)) { play('bark', d.nature.bark); return leap(d, false) }
+        love(d, 3); if (d.run) return play('bark', d.nature.bark)
+        if (riding(d)) { play('bark', d.nature.bark); return trotHome(d) }
         return later(d, () => { play('bark', d.nature.bark); leap(d, true) })
       }
       squish.set(name, 0)
       if (name === 'Lamp') { lampOn = !lampOn; play('click', lampOn) } else if (name === 'Shelf') play('chime', notes++); else if (name === 'Plant') play('rustle')
-      else { play('boing'); if (name === 'ToyBox' && !toss) toss = { t: 0, caught: false } }
+      else { play('boing'); if (name === 'ToyBox' && !toss) toss = { t: 0, caught: false, up: false } }
     },
     bump(name) {
       const d = dogNamed[name]; if (!d) return this.tap(name)
       if (!d.run && !riding(d) && d.hop >= 1 && !d.wait) { known = true; later(d, () => flee(d)) }
     },
     draw(dt, { robot, playing, joy, calm, near }) {
-      clock += dt
+      clock += dt; still = Math.hypot(robot.position.x - was.x, robot.position.z - was.z) > .004 ? 0 : still + dt; was.copy(robot.position)      // parked a moment: riders turn to the player
       for (const [name, t] of squish) {
         const o = by[name], k = calm ? 0 : Math.exp(-t * 5) * Math.sin(t * 22) * (name === 'Sofa' || name === 'Shelf' ? .07 : .15), sway = name === 'Plant' || name === 'Lamp'
         o.scale.set(1 + k * .6, 1 - k, 1 + k * .6); o.rotation.z = sway ? k * .6 : 0
@@ -103,26 +122,55 @@ export function makeFun({ scene, models, dock, toys, play, sky, sun }) {
       }
       const fetcher = dogNamed.Alii
       for (const d of dogs) {
-        const p = d.root.position, step = riders.indexOf(d), up = step >= 0, { lively } = d.nature
-        d.cheer += dt; d.hop = Math.min(1, d.hop + dt / .6); d.mixer.update(dt)
-        if (d.wait && (d.wait.t -= dt) <= 0) { const { fn } = d.wait; d.wait = null; fn() }
+        const p = d.root.position, step = riders.indexOf(d), up = step >= 0, top = step === riders.length - 1, inBed = !up && !d.run && d.hop >= 1, { nature } = d
+        d.hop = Math.min(1, d.hop + dt / .6)
+        if (d.wait) { show(d, 'Tilt', .3, d.now !== 'Tilt'); if ((d.wait.t -= dt) <= 0) { const { fn } = d.wait; d.wait = null; fn() } }
         if (d.run) chase(d, dt, robot, near)
         up ? seat.set(robot.position.x, .4 * robot.scale.x + step * .52, robot.position.z) : seat.set(d.bed.position.x, .24, d.bed.position.z)
-        if (d.run) p.set(d.run.x, (d.run.t > .8 ? 0 : .24 * (1 - d.run.air)) + Math.sin(d.run.air * Math.PI) * (d.run.t > .8 ? 1.5 : .7), d.run.z)
-        else { p.lerpVectors(d.from, seat, d.hop); if (d.hop < 1) p.y += Math.sin(d.hop * Math.PI) * (1.5 + Math.max(0, step) * .5) }
-        if (!calm && d.hop >= 1 && (joy || d.cheer < 1)) p.y += Math.abs(Math.sin((joy || d.cheer) * 9)) * .24 * lively * (up ? 0 : 1)
-        const pace = d.run ? Math.hypot(d.run.vx, d.run.vz) : 0; d.trotting += (Math.min(1, pace / 2.5) - d.trotting) * Math.min(1, dt * 10)
-        d.trot.setEffectiveWeight(d.trotting); d.idle.setEffectiveWeight(1 - d.trotting); d.trot.timeScale = .6 + pace / 6; d.idle.timeScale = .6 + lively * .5
+        const c = d.run, pace = c ? Math.hypot(c.vx, c.vz) : 0
+        if (c) p.set(c.x, (c.t > .8 ? 0 : c.y * (1 - c.air)) + Math.sin(c.air * Math.PI) * (c.t > .8 ? 1.5 : .6), c.z)
+        else if (d.hop < 1) { p.lerpVectors(d.from, seat, d.hop); p.y += Math.sin(d.hop * Math.PI) * (up ? 1.5 + step * .5 : .55) }
+        else { p.x = seat.x; p.z = seat.z; p.y += (seat.y - p.y) * Math.min(1, dt * 9) }                                  // a tower settles softly when someone leaves
         d.size += ((up ? .43 : .5) - d.size) * Math.min(1, dt * 7); d.root.scale.setScalar(d.size)
-        const look = toss ? ball.position : robot.position, face = up ? robot.rotation.y : pace > .6 ? Math.atan2(d.run.vx, d.run.vz) : Math.atan2(look.x - p.x, look.z - p.z)
-        d.root.rotation.y += turn(d.root.rotation.y, face) * Math.min(1, dt * (up ? 14 - step * 3 : d.run ? 10 : 1 + lively * 2))   // the top of the tower turns a little later
+
+        // Where to face, and what the head watches
+        const look = toss ? ball.position : robot.position, wanted = up ? (still > .7 ? 0 : robot.rotation.y) : pace > .6 ? Math.atan2(c.vx, c.vz) : Math.atan2(look.x - p.x, look.z - p.z)
+        let off = turn(d.root.rotation.y, wanted)
+        if (inBed) { if (Math.abs(off) > .95 && !FLAT.has(d.now) && d.left <= 0) d.turning = true; else if (Math.abs(off) < .15) d.turning = false } else d.turning = false
+        if (up || c) d.root.rotation.y += off * Math.min(1, dt * (up ? (still > .7 ? 3.5 : 14) - step * (still > .7 ? .7 : 3) : 10))                               // the top of the tower turns a little later
+        else if (d.turning) d.root.rotation.y += Math.sign(off) * Math.min(Math.abs(off), dt * (1.4 + nature.lively * 1.6))
+
+        // Which move
+        d.left -= dt; d.change -= dt; const cheer = !calm && (joy > 0 && d.joy !== true); d.joy = joy > 0
+        if (c) show(d, c.air < 1 || pace > 4.4 ? 'Run' : pace > 1 ? 'Trot' : 'Walk', .16, d.now !== 'Run' || c.air >= 1)
+        else if (d.hop < 1) show(d, 'Run', .14, true)
+        else if (d.wait) ;
+        else if (up) { if (cheer && top) show(d, 'Bark', .15, true); show(d, top ? nature.ride : 'Idle') }
+        else {
+          if (!d.arrived && !d.turning) { d.arrived = true; d.change = 6 + Math.random() * 4; if (!calm) show(d, nature.back, .3, true) }        // home again
+          if (cheer) show(d, nature.yay, .2, true)
+          if (d.change < 0) {                               // a new mood now and then, with a little trick in between
+            d.change = 6 + Math.random() * 7; const pick = a => a[Math.floor(Math.random() * a.length)]
+            d.mood = pick(nature.rest); if (!calm && Math.random() < .6) show(d, pick(nature.tricks), .35)
+          }
+          show(d, d.turning ? 'Walk' : d.mood, .4)
+        }
+        d.moves.Run.timeScale = c ? clamp(pace / 3.6, .9, 1.9) : .7; d.moves.Trot.timeScale = clamp(pace / 2, .7, 1.7); d.moves.Walk.timeScale = 1.2
+        for (const [n, a] of Object.entries(d.moves)) { const w = a.getEffectiveWeight(), k = dt / d.fade; if (n === d.now ? w < 1 : w > 0) a.setEffectiveWeight(n === d.now ? Math.min(1, w + k) : Math.max(0, w - k)) }
+        d.mixer.update(dt)
+
+        // The head follows Bíp or the ball, half in the neck and half in the head
+        off = turn(d.root.rotation.y, Math.atan2(look.x - p.x, look.z - p.z))
+        d.look += ((up || c || EYES_BUSY.has(d.now) || d.left > 0 || Math.abs(off) > 2 ? 0 : clamp(off, -1.05, 1.05)) - d.look) * Math.min(1, dt * (2 + nature.lively * 3))
+        if (Math.abs(d.look) > .01) for (const b of [d.neck, d.head]) { b.parent.getWorldQuaternion(hold); aside.setFromAxisAngle(UP, d.look / 2); b.quaternion.premultiply(hold).premultiply(aside).premultiply(hold.invert()) }
+
         d.box.position.set(p.x, p.y + (up ? .45 : .7), p.z); d.box.rotation.y = d.root.rotation.y; d.box.scale.set(1, up ? .5 : 1, 1).multiplyScalar(up ? .75 : 1); d.box.updateMatrixWorld()
-        const beside = playing && !up && !d.run && d.name !== 'Pisa' && Math.hypot(robot.position.x - d.bed.position.x, robot.position.z - d.bed.position.z) < 2.7
-        if (beside && !d.met) { d.cheer = .4; love(d, 1) } d.met = beside         // a small hello when Bíp drives up
-        d.asleep = d.name === 'Pisa' && !up && !d.run && d.hop >= 1 && !d.wait && !joy
+        const beside = playing && inBed && d.name !== 'Pisa' && Math.hypot(robot.position.x - d.bed.position.x, robot.position.z - d.bed.position.z) < 2.7
+        if (beside && !d.met) { if (!calm) show(d, 'Wiggle', .25, d.left <= 0); d.change = Math.max(d.change, 2.5); d.mood = d.name === 'Alii' ? 'Wiggle' : 'Bow'; love(d, 1) } d.met = beside         // a small hello when Bíp drives up
+        d.asleep = d.now === 'Sleep'
       }
-      if ((nap += dt) > 2.6) { nap = 0; if (dogNamed.Pisa.asleep) rise(zs, dogNamed.Pisa, 1) }
-      since = playing && !known ? since + dt : 0; if (since > 9) { since = 0; love(dogNamed.Khaan, 1); dogNamed.Khaan.cheer = .5 }   // a hint, until the first tap
+      if ((nap += dt) > 2.6) { nap = 0; for (const d of dogs) if (d.asleep) rise(zs, d, 1) }
+      since = playing && !known ? since + dt : 0; if (since > 9) { since = 0; love(dogNamed.Khaan, 1); if (!calm) show(dogNamed.Khaan, 'Jump', .2) }   // a hint, until the first tap
       for (const h of [...hearts, ...zs]) {
         const u = h.userData; u.t += dt / (zs.includes(h) ? 2.2 : 1.3); h.visible = u.t > 0 && u.t < 1; if (!h.visible) continue
         const p = u.dog.root.position; h.position.set(p.x + u.x + Math.sin(u.t * 6 + u.x * 4) * .12, p.y + 1.4 + u.t * 1.3, p.z); h.scale.setScalar(.5 * Math.min(1, u.t * 6)); h.material.opacity = Math.min(1, (1 - u.t) * 2.5)
@@ -131,7 +179,8 @@ export function makeFun({ scene, models, dock, toys, play, sky, sun }) {
       ball.visible = !!toss
       if (toss) {
         toss.t += dt / .95; const box = by.ToyBox.position, p = fetcher.root.position, back = toss.t >= 1, t = back ? toss.t - 1 : toss.t, a = V(box.x, .9, box.z), b = V(p.x, p.y + 1.15, p.z)
-        if (back && !toss.caught) { toss.caught = true; fetcher.cheer = 0; play('boing'); love(fetcher, 2) }
+        if (toss.t > .68 && !toss.up) { toss.up = true; if (!fetcher.run && !riding(fetcher) && fetcher.hop >= 1) show(fetcher, 'Jump', .12, true) }        // off the ground as the ball arrives
+        if (back && !toss.caught) { toss.caught = true; play('boing'); love(fetcher, 2) }
         if (t >= 1) { toss = null; squish.set('ToyBox', 0); play('note', 330, .1, .06) } else { ball.position.lerpVectors(back ? b : a, back ? a : b, t); ball.position.y += Math.sin(t * Math.PI) * 2.6; ball.rotation.x += dt * 7 }
       }
       // Evening

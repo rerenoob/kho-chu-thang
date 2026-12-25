@@ -25,8 +25,24 @@ export function machine({ name, k }) {
   return { water: 0, suds: 0, turn: 2.6 + 17.4 * smooth(k, .05, .45) * (1 - smooth(k, .86, 1)), flow: k < .6 ? -.4 : 0, dirt: 1 }
 }
 
-/** Puzzles. build: add buttons together to make the total. plan: three stages, how long is it altogether? */
+/** The dryer: three stages, then what it is doing. wet: how damp the clothes still are, 1 to 0 */
+export function dryPlan(total) { const warm = Math.min(6, total * .2), cool = Math.min(8, total * .2); return [['Warm', warm], ['Dry', total - warm - cool], ['Cool', cool]].map(([name, len]) => ({ name, len })) }
+export function dryer({ name, k }) {
+  if (name === 'Warm') return { heat: smooth(k, 0, 1), wet: 1 - .15 * k, turn: 2.9 }
+  if (name === 'Dry') return { heat: 1, wet: .85 * (1 - smooth(k, 0, .96)), turn: 2.9 }
+  return { heat: 1 - smooth(k, 0, .8), wet: 0, turn: 2.9 - .9 * smooth(k, .7, 1) }
+}
+/** Minutes since twelve, as a clock says it */
+export const clockTime = m => { m = ((Math.round(m) % 720) + 720) % 720; return `${Math.floor(m / 60) || 12}:${String(m % 60).padStart(2, '0')}` }
+
+/** Puzzles. until: it is 3:10, the clothes must be dry at 3:45, how many minutes?
+    build: add buttons together to make the total. plan: three stages, how long is it altogether? */
 export function makePuzzle(kind, level, r = Math.random) {
+  if (kind === 'until') {                                   // first within the hour in fives, then past the hour, then any minute, then both
+    const five = level < 2 ? 5 : 1, over = level === 1 || level > 2
+    for (;;) { const hour = 1 + Math.floor(r() * 11), from = five * Math.floor(r() * (level < 1 ? 5 : 60 / five)), total = five * Math.ceil(r() * 55 / five), end = from + total
+      if (total >= 10 && (over ? end > 60 : end < 60) && !(five === 1 && total % 5 === 0)) return { kind, start: hour * 60 + from, end: hour * 60 + end, total } }
+  }
   if (kind === 'plan') {
     const n = level < 1 ? () => 5 * (1 + Math.floor(r() * 3)) : level < 2 ? () => 3 + Math.floor(r() * 12) : () => 6 + Math.floor(r() * 13)
     for (;;) { const wash = n() + (level < 1 ? 5 : 4), rinse = n(), spin = n(), total = wash + rinse + spin; if (total <= MAX && total >= 15 && !(level && total % 10 === 0)) return { kind, given: { wash, rinse, spin }, total } }

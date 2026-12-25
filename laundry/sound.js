@@ -67,7 +67,7 @@ export function makeSounds(ctx, out = ctx.destination) {
       if (!m) startMachine()
       const v = Math.min(1, Math.abs(state.turn) / 20), set = (p, x, s = .12) => p.setTargetAtTime(x, t, s)
       set(m.gain.gain, 1); set(m.hum.frequency, 118 + 170 * v); set(m.humG.gain, state.turn ? .045 + .02 * v : .006); set(m.whine.frequency, 150 + 560 * v); set(m.whineG.gain, .004 + .03 * v)
-      set(m.airF.frequency, 380 + 900 * v); set(m.airG.gain, .02 + .34 * v * v); set(m.swing.frequency, Math.max(.3, Math.abs(state.turn) / 2.1))
+      set(m.airF.frequency, 380 + 900 * v); set(m.airG.gain, .02 + .34 * v * v + .13 * (state.warm || 0)); set(m.swing.frequency, Math.max(.3, Math.abs(state.turn) / 2.1))
       set(m.waterG.gain, state.flow > 0 ? .3 : state.flow < 0 ? .22 * -state.flow : 0, .2); set(m.waterF.frequency, state.flow < 0 ? 420 : 1250, .2); set(m.wob.frequency, state.flow < 0 ? 9 : 5.3)
     },
     flop(k, wet) { whoosh(wet ? 750 : 420, wet ? 300 : 190, .16, .1 + .16 * k); note(140, .1, .05 * k, 0, .6); if (wet) note(500 + Math.random() * 300, .07, .025 * k, .03, 1.6) },
@@ -85,6 +85,14 @@ export function makeSounds(ctx, out = ctx.destination) {
     beep() { note(1319, .12, .06, 0, 1, 'triangle') },
     /** The timer reaches zero: ding, then the machine's own little tune */
     finished() { bell(2093, 0, .09, 1.1); const tune = [[784, 0], [988, .18], [1175, .36], [1568, .54], [1319, .9], [1568, 1.08], [1175, 1.26], [988, 1.62], [1175, 1.8], [784, 1.98]]; for (const [f, t] of tune) bell(f, .75 + t, .055, .45) },
+    /** The dryer is finished: two soft dings and a tune that goes down, so it is not mistaken for the washer */
+    dried() { bell(1568, 0, .09, .9); bell(1568, .4, .09, .9); for (const [f, t] of [[1319, 0], [1175, .18], [1047, .36], [1319, .72], [1047, .9], [880, 1.08], [784, 1.44], [1047, 1.62]]) bell(f, 1 + t, .055, .45) },
+    /** A dryer ball hits the drum */
+    thud(k) { note(185, .13, .16 * k + .05, 0, .55, 'triangle'); note(410, .05, .06 * k, 0, .6); whoosh(700, 250, .07, .2 * k) },
+    slide(up) { whoosh(up ? 500 : 1700, up ? 1900 : 450, .34, .3); this.latch(.3) },
+    rub() { whoosh(900 + Math.random() * 500, 1900, .14, .3, 0, .8) },
+    poof() { whoosh(600, 180, .3, .5, 0, .7); note(150, .16, .1, .05, .6) },
+    fold(i) { whoosh(1300, 500, .16, .26); bell([523, 587, 659, 784, 880, 1047][i % 6], .05, .055, .4) },
     pause(on) { note(on ? 660 : 494, .1, .05, 0, 1, 'triangle'); note(on ? 494 : 660, .14, .05, .1, 1, 'triangle') },
     speed(i) { note([440, 587, 784][i], .16, .055, 0, 1.12, 'triangle') },
     bubbles() { for (let i = 0; i < 9; i++) note(420 + Math.random() * 700, .09, .035, i * .06, 1.9) },

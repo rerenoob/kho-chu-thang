@@ -100,8 +100,8 @@ function board() {
 }
 function deal() {
   for (const it of [...views.keys()]) drop(it)
-  emptying = null; const k = kind === 'mix' ? (round % 2 ? 'add' : 'sub') : kind, old = game?.robot
-  game = newRound(makeProblem(k, level[k]), Math.random, layout); if (old) Object.assign(game.robot, old, { speed: 0 })
+  emptying = null; const k = kind === 'mix' ? (round % 2 ? 'add' : 'sub') : kind, old = game?.robot, parked = game?.docked
+  game = newRound(makeProblem(k, level[k]), Math.random, layout); if (old) { Object.assign(game.robot, old, { speed: 0 }); game.docked = parked }
   game.beds = beds; nextAt = 0; board()
 }
 function start(k) { kind = k; round = 0; game = null; playing = true; bits.visible = false; document.body.classList.add('play'); touchId = finger = null; wake(); play('turnOn'); deal() }
@@ -121,12 +121,12 @@ function tick(dt) {
     if (e.type === 'pop') { drop(e.item); for (const c of e.crumbs) view(c, { x: c.fx, z: c.fz }); play('puff') }
     if (e.type === 'roll') { for (const c of e.items) drop(c); view(e.bunny); play('roll') }
     if (e.type === 'cleaned') play('roll')
-    if (e.type === 'docked') play('docked')
-    if (e.type === 'empty') { emptying = { left: e.amount, amount: e.amount, wait: .75, puff: 0 }; play('empty') }
+    if (e.type === 'docked') if (game.phase !== 'done') play('docked')
+    if (e.type === 'empty') { emptying = { left: e.amount, amount: e.amount, wait: .3, puff: 0 }; nextAt = clock + 2.9; play('empty') }
     if (e.type === 'asks') { play('asks'); askedAt = clock }
     if (e.type === 'notyet') play('notYet')
     if (e.type === 'right') {
-      happy = clock; play('right'); nextAt = clock + 3.4
+      happy = clock; play('right')
       const k = game.problem.kind; if (!game.misses) level[k] = Math.min(TOP, level[k] + (round % 2 || kind === 'mix' ? 1 : 0))
     }
     board()

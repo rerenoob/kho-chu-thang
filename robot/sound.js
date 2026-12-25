@@ -61,8 +61,8 @@ export function makeSounds(ctx, out = ctx.destination) {
     puff() { whoosh(1500, 450, .3, .2); note(520, .16, .05, 0, 1.6); note(780, .14, .04, .08, 1.3) },
     toBase() { note(784, .12, .055, 0, 1, 'triangle'); note(587, .2, .055, .13, 1, 'triangle') },
     docked() { note(440, .1, .06, 0, 1, 'triangle'); note(659, .1, .06, .1, 1, 'triangle'); note(880, .3, .06, .2, 1, 'triangle') },
-    empty() {                                               // a right answer: after the jingle the base sucks the bin empty, dust rattles through, the lid shuts
-      const d = .6; whoosh(350, 1500, .5, .34, d); whoosh(1300, 1700, 1, .4, d + .3); whoosh(1700, 260, .55, .34, d + 1.15)
+    empty() {                                               // parked after a right answer: the base sucks the bin empty, dust rattles through, the lid shuts
+      const d = .15; whoosh(350, 1500, .5, .34, d); whoosh(1300, 1700, 1, .4, d + .3); whoosh(1700, 260, .55, .34, d + 1.15)
       note(150, .45, .05, d, 2.2, 'sawtooth'); note(330, .9, .045, d + .4, 1.06, 'sawtooth'); note(345, .5, .045, d + 1.25, .4, 'sawtooth')
       for (let i = 0; i < 16; i++) note(1500 + Math.random() * 1800, .025, .035, d + .25 + i * .07 + Math.random() * .04, .7, 'triangle')
       note(190, .1, .11, d + 1.75, .6, 'triangle'); whoosh(1400, 700, .05, .3, d + 1.75)

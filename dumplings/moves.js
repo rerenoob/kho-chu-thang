@@ -16,6 +16,8 @@ export function makeMoves(root, clips, calm) {
   }
   return {
     get now() { return now },
+    /** a little trick right away, for a tap */
+    trick(name) { waiting = 0; change = 5; mood = 'Sit'; show(name, .2, left <= 0) },
     /** state: 'menu', 'play' or 'won'. aside: the angle from Khaan's nose to what is worth watching. */
     update(dt, { state, speed, watch }) {
       left -= dt; change -= dt

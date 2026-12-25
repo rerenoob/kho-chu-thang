@@ -95,9 +95,10 @@ export function goHome(g) { if (g.phase !== 'done' && !g.docked) g.going = true 
 export function step(g, dt, target) {
   const events = [], r = g.robot, { area, mats } = LAYOUTS[g.layout]
   let want = 0
+  if (g.phase === 'done') { target = null; if (!g.emptied && !g.docked && (g.cheer -= dt) < 0) g.going = true }      // a little dance, then home by itself
   if (target) g.going = false
   else if (g.going) target = Math.abs(r.x - DOCK.x) > .3 && r.z < -3.5 ? { x: r.x, z: -3 } : r.z > -3.2 && Math.abs(r.x - DOCK.x) > .3 ? { x: DOCK.x, z: -3.1 } : DOCK
-  if (target && g.phase !== 'done') {
+  if (target) {
     const tx = clamp(target.x, area.x0, area.x1) - r.x, tz = clamp(target.z, area.far, area.near) - r.z, dist = Math.hypot(tx, tz)
     if (dist > .12) {
       const at = Math.atan2(tx, tz) - r.face, turn = Math.atan2(Math.sin(at), Math.cos(at))
@@ -144,6 +145,7 @@ export function step(g, dt, target) {
   if (parked && !g.docked) {
     g.docked = true; g.going = false; events.push({ type: 'docked' })
   } else if (!parked && Math.hypot(r.x - DOCK.x, r.z - DOCK.z) > .7) g.docked = false
+  if (g.docked && g.phase === 'done' && !g.emptied) { g.emptied = true; events.push({ type: 'empty', amount: g.bin }); g.bin = 0 }   // back at base after a right answer: the bin empties
   if (g.docked && g.phase === 'base') {
     g.phase = 'count'
     g.mats = mats.map((m, i) => ({ ...m, n: g.problem.choices[i], hold: 0, out: false, armed: false }))
@@ -154,9 +156,8 @@ export function step(g, dt, target) {
     if (m.out || !m.armed) continue
     if ((m.hold += dt) < HOLD) continue
     const right = m.n === g.problem.answer
-    if (right) g.phase = 'done'; else { m.out = true; m.hold = 0; g.misses++; lineUp(g) }
+    if (right) { g.phase = 'done'; g.cheer = 1.25 } else { m.out = true; m.hold = 0; g.misses++; lineUp(g) }
     events.push({ type: right ? 'right' : 'notyet', mat: m })
-    if (right) { events.push({ type: 'empty', amount: g.bin }); g.bin = 0 }              // a right answer empties the bin, whatever the sum
     break
   }
   return events

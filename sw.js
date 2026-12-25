@@ -1,9 +1,10 @@
 // Written by robot-math/publish.py; don't edit in the site repo. Keeps both games on the device so they play offline.
 const FILES = {
- "dumplings/game.js": "31662a266ae8882aaf8c5fd4824821bc4180c5c312adff7f72d504cf4906b6d7",
+ "dumplings/game.js": "cf3a8777ddb6f57fa9580faa9a7e608c1568b47589547de3edff81693789657f",
  "dumplings/herd.js": "4c46c55e01a4aaf29847f1ac61d71a91369d997cffa4bb435e0f7cb5ae181997",
  "dumplings/": "aae64680245988ce9d807087d64aa0d092ed2a22443554badfbcd8753f96147d",
- "dumplings/khaan.glb": "6e760a9ad2a6bd8bcddbf457e4c8d68fcff5bee3cc66aeffd09e4cb7543e3298",
+ "dumplings/khaan.glb": "129a0d6eae5793edfbdca7b6d4f8d515c20d46c9fdcdb17dc72345c3ad70afeb",
+ "dumplings/moves.js": "6e580d126bb8c9a0b33cb27db350a89b4f4083cd68281b139a54d6e9affcc2f5",
  "dumplings/unlock.js": "0b7f9ee98ff578a87faa183ef919ebf51a5fcc58ab3e23cfb0ea819dfb8b6bef",
  "dumplings.jpg": "30d501b024c2750639a055b36154384dab6922d2352a43240128db2cea448291",
  "icon.png": "6e71694baecf8990fbea8181808ba5c66a26290997f662183cd30e7d7d82e8c0",
@@ -27,7 +28,7 @@ const FILES = {
  "vendor/utils/BufferGeometryUtils.js": "fd5a27dce7880979e264b79395d35f123a86835a9ef5b90dc5b4db697abc40c6",
  "vendor/utils/SkeletonUtils.js": "b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f"
 } // path: sha256 of its contents
-const CACHE = 'games-7e74dc9d4eb2'
+const CACHE = 'games-b903f2aeab0f'
 const at = path => new URL(path, registration.scope).href
 const hex = buffer => [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, '0')).join('')
 const good = async (response, hash) => response?.ok && hex(await crypto.subtle.digest('SHA-256', await response.clone().arrayBuffer())) === hash

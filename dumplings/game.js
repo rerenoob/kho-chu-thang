@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { GLTFLoader } from '../vendor/loaders/GLTFLoader.js'
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js'
 import { onTap, unlock } from './unlock.js'
+import { makeMoves } from './moves.js'
 import { ARENA, BASKET, newGame, step } from './herd.js'
 
 const $ = id => document.getElementById(id)
@@ -178,7 +179,7 @@ function target() {
 }
 
 // ---------- Game ----------
-let game = newGame(COUNT), playing = false, khaan, mixer, idle, trot, blend = 0, clock = 0, wonAt = 0, aim = null
+let game = newGame(COUNT), playing = false, khaan, moves, clock = 0, wonAt = 0, aim = null
 const tray = $('tray')
 for (let i = 0; i < COUNT; i++) tray.append(document.createElement('i'))
 function showTray() { [...tray.children].forEach((e, i) => e.classList.toggle('in', i < game.home)); tray.setAttribute('aria-label', `${game.home} of ${COUNT} dumplings home`) }
@@ -188,7 +189,7 @@ function finish() {
   SCALE.filter((_, i) => i % 2).forEach((f, i) => note(f, .35, .07, .25 + i * .13))
   wonAt = clock; bits.visible = !calm
   for (const b of bitData) Object.assign(b, { x: (Math.random() - .5) * 11, y: 6 + Math.random() * 7, z: BASKET.z + Math.random() * 9 - 2, s: .9 + Math.random() * .8, r: Math.random() * 6 })
-  setTimeout(() => { if (!game.won) return; playing = false; $('title').textContent = 'All home!'; $('line').textContent = 'Good job, Khaan!'; $('play').textContent = 'Play again'; $('card').classList.remove('hidden') }, 2600)
+  setTimeout(() => { if (!game.won) return; playing = false; $('title').textContent = 'All home!'; $('line').textContent = 'Good job, Khaan!'; $('play').textContent = 'Play again'; $('card').classList.remove('hidden') }, 4200)
 }
 function tick(dt) {
   clock += dt
@@ -207,11 +208,9 @@ function draw(dt, snap) {
   const d = game.dog
   if (khaan) {
     khaan.position.set(d.x, 0, d.z); khaan.rotation.y = d.face
-    blend += (Math.min(1, d.speed / 3) - blend) * Math.min(1, dt * 10)
-    trot.setEffectiveWeight(blend); idle.setEffectiveWeight(1 - blend); trot.timeScale = .55 + d.speed / 8
-    mixer.update(dt)
+    const state = game.won && playing ? 'won' : playing ? 'play' : 'menu', near = game.dumplings.filter(p => !p.home).sort((p, q) => Math.hypot(p.x - d.x, p.z - d.z) - Math.hypot(q.x - d.x, q.z - d.z))[0]
+    moves.update(dt, { state, speed: d.speed, watch: state === 'play' && near ? turn(d.face, Math.atan2(near.x - d.x, near.z - d.z)) : turn(d.face, 0) })   // keeps an eye on the nearest dumpling, or the player
     if (game.won) d.face += turn(d.face, 0) * Math.min(1, dt * 5)       // turn round and look at the player
-    if (game.won && !calm) khaan.position.y = Math.abs(Math.sin((clock - wonAt) * 6)) * .35
   }
   game.dumplings.forEach((p, i) => {
     const m = dumplingMeshes[i]
@@ -237,7 +236,7 @@ function draw(dt, snap) {
 
   // Follow Khaan gently; stand farther back on a tall screen so the street's sides stay in view
   const back = camera.aspect < 1 ? 1.45 - camera.aspect * .3 : 1, menu = !playing && !game.won
-  const lx = menu ? 0 : d.x * .35, lz = menu ? 5.6 : game.won ? BASKET.z + 1 : THREE.MathUtils.clamp(d.z - 1.7, -6.2, 5.5)
+  const lx = menu ? 0 : d.x * .35, lz = menu ? 5.6 : game.won ? BASKET.z + 2.2 : THREE.MathUtils.clamp(d.z - 1.7, -6.2, 5.5)
   const goal = menu ? [1.9, 2.9, 13.6 + (back - 1) * 6] : [lx, 9.4 * back, lz + 9.2 * back]
   const f = snap ? 1 : 1 - Math.exp(-dt * 3)
   look.lerp(V(menu && camera.aspect > 1 ? 1.1 : lx, menu ? 1.35 : 0, lz), f); eye.lerp(V(...goal), f)
@@ -253,14 +252,12 @@ new GLTFLoader().load('./khaan.glb', g => {
   khaan = g.scene; khaan.scale.setScalar(.62)
   khaan.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false } })
   scene.add(khaan)
-  mixer = new THREE.AnimationMixer(khaan)
-  const clip = n => mixer.clipAction(THREE.AnimationClip.findByName(g.animations, n)).play()
-  idle = clip('Idle'); trot = clip('Trot')
+  moves = makeMoves(khaan, g.animations, calm)
   game.dog.face = .35                                     // looks at the player on the start screen
   $('play').disabled = false; $('play').textContent = 'Play'
   draw(0, true); renderer.setAnimationLoop(frame)
 }, undefined, e => { console.error(e); $('play').textContent = 'Could not load' })
 
 // For tests: read the state, or ask where a ground point is on screen
-window.corgi = { draw, sync: () => { const g = renderer.getContext(), b = new Uint8Array(4); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, b) }, get game() { return game }, get playing() { return playing }, info: renderer.info,
+window.corgi = { draw, sync: () => { const g = renderer.getContext(), b = new Uint8Array(4); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, b) }, get game() { return game }, get playing() { return playing }, get move() { return moves?.now }, info: renderer.info,
   screen: (x, z) => { const v = V(x, 0, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight] } }

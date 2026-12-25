@@ -1,4 +1,4 @@
-// Written by robot-math/publish.py; don't edit in the site repo. Keeps both games on the device so they play offline.
+// Written by robot-math/publish.py; don't edit in the site repo. Keeps the games on the device so they play offline.
 const FILES = {
  "dumplings/game.js": "cf3a8777ddb6f57fa9580faa9a7e608c1568b47589547de3edff81693789657f",
  "dumplings/herd.js": "4c46c55e01a4aaf29847f1ac61d71a91369d997cffa4bb435e0f7cb5ae181997",
@@ -8,18 +8,27 @@ const FILES = {
  "dumplings/unlock.js": "0b7f9ee98ff578a87faa183ef919ebf51a5fcc58ab3e23cfb0ea819dfb8b6bef",
  "dumplings.jpg": "30d501b024c2750639a055b36154384dab6922d2352a43240128db2cea448291",
  "icon.png": "6e71694baecf8990fbea8181808ba5c66a26290997f662183cd30e7d7d82e8c0",
- "": "429cfb6412ab2995e31b27245fb79663f546090a8d482de1128943f3bb6446fc",
+ "": "0211d4df20b7ef76c87ce6b721c9a097ffc8d60db677e5fbfdd15de3047e1456",
+ "laundry/game.js": "476e70ce9f631f2354a5a09c0775350591fee40ff8c23735e88ee2c51886f80e",
+ "laundry/": "930f5c3639a1da6d64b11c732b50ee8e04260c50a958dc23e207e8113e2347b5",
+ "laundry/laundry.glb": "ae6f67e3e67bf8f6e55cdebeac23040a3921fe7c4af05a2b7b5d939d1cb99985",
+ "laundry/moves.js": "c03d933b11fff738e2b1bd67e51b7a01d3816727f319eae3de5a549e54d36f92",
+ "laundry/sound.js": "63928a4173febc2e9779f13952f9fea4abd9869c79ec41f272f8e007b9b0019f",
+ "laundry/suds.js": "5966e4043dab605c56452dec991394a5822b7143a32b87cf5a2c3057e6c15805",
+ "laundry/unlock.js": "0b7f9ee98ff578a87faa183ef919ebf51a5fcc58ab3e23cfb0ea819dfb8b6bef",
+ "laundry/wash.js": "00e76e91a582f326f359ef9bd351fe2bf426dd30a3358b7b8a91e34496aabe19",
+ "laundry.jpg": "8b156932da25e49447cc4a789460e1f015a55cc5652afa63fed3acebed8867f1",
  "manifest.json": "707f1049815b88cedc71b34e256eb2e3de8d7ae7dc3879c0c937b52aba49f6d5",
- "offline.js": "33b474c71326fdb5972eeff43f7551457dc4938cb44113c10746a2d9da8b6915",
+ "offline.js": "879e2924872ae69022bb112ebb61bb19fab1fd55737f06436080e49ff280d58b",
  "robot/alii.glb": "58c2645841fc3899f988d36b1bbc7b8fcd8502b93dbcbe924f76d91303837369",
  "robot/clean.js": "fa1876b1e2a2d123ad795cefeb778b2d78a8ab36cc226939e45533eb1308189c",
  "robot/fun.js": "51d5c591d1c2fab1bceca5623556ce25c98a2600aa9ba35f4b46ee00492eddda",
- "robot/game.js": "0ba15e46c579a0558bcfc2700317c23af596edd837181b5e60148ccb2b77ed56",
+ "robot/game.js": "e46ebc64ec2464c6057c28f7fd10139019216f244a8f4e0fe00cf87f12732779",
  "robot/": "020f44cd5ccc7ccb5090d5a91fc21530e745f8cb9f7aff7d62acbff829570d76",
  "robot/khaan.glb": "129a0d6eae5793edfbdca7b6d4f8d515c20d46c9fdcdb17dc72345c3ad70afeb",
  "robot/pisa.glb": "83883d68bd9a3af6d3bee99bd6fe88dea66a2ea1c332087bd8354ef161d08aca",
  "robot/room.glb": "29a4a843b1381c58b339df56a35330712b55c365f2b414de046a89160c1dc87f",
- "robot/sound.js": "b6f457eaec4c68e32eda1ccf01a1a2bdcb517997d27970e4e717c0b5c19da39f",
+ "robot/sound.js": "203e0a1fd170a401715f5b92d97b3ba7c6fbc6307dfb6c1461cf99f064d29f9c",
  "robot/unlock.js": "0b7f9ee98ff578a87faa183ef919ebf51a5fcc58ab3e23cfb0ea819dfb8b6bef",
  "robot.jpg": "274fcf15e480df539412049c1dd0470585ac88293de6e0bf0a56d26a0d5fcf11",
  "vendor/loaders/GLTFLoader.js": "717f702725ebd3b22b5af22f89695b6389b4e0d9c8b5c30ac2a1031f1ed4a671",
@@ -28,7 +37,7 @@ const FILES = {
  "vendor/utils/BufferGeometryUtils.js": "fd5a27dce7880979e264b79395d35f123a86835a9ef5b90dc5b4db697abc40c6",
  "vendor/utils/SkeletonUtils.js": "b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f"
 } // path: sha256 of its contents
-const CACHE = 'games-132a31d93bd8'
+const CACHE = 'games-0a1d05e57a1f'
 const at = path => new URL(path, registration.scope).href
 const hex = buffer => [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, '0')).join('')
 const good = async (response, hash) => response?.ok && hex(await crypto.subtle.digest('SHA-256', await response.clone().arrayBuffer())) === hash

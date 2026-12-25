@@ -65,7 +65,7 @@ function wake() { try { if (!audio) { audio = new (window.AudioContext || window
 onTap(() => { if (soundOn && (playing || audio)) wake() })
 const play = (name, ...a) => { if (soundOn && sounds) sounds[name](...a) }
 const motor = speed => sounds?.motor(soundOn ? speed : null)
-$('sound').onclick = () => { soundOn = !soundOn; showSound(); try { localStorage.setItem('robot-sound', soundOn ? 'on' : 'off') } catch {} if (soundOn) { wake(); play('note', 660, .12) } else { motor(null); unlock(false) } }
+$('sound').onclick = () => { soundOn = !soundOn; showSound(); try { localStorage.setItem('robot-sound', soundOn ? 'on' : 'off') } catch {} if (soundOn) { wake(); play('note', 660, .12) } else { motor(null); sounds?.hush(); unlock(false) } }
 document.addEventListener('visibilitychange', () => { if (audio) document.hidden ? audio.suspend() : audio.resume() })
 
 // ---------- Finger ----------
@@ -108,7 +108,7 @@ function start(k) { kind = k; round = 0; game = null; playing = true; bits.visib
 function menu(title, line) { playing = false; fun?.rest(); aim = null; document.body.classList.remove('play'); $('title').textContent = title; $('line').textContent = line; for (const it of [...views.keys()]) drop(it) }
 for (const b of document.querySelectorAll('#pick button')) b.onclick = () => start(b.dataset.kind)
 $('base').onclick = () => { if (!playing || game.docked || game.phase === 'done') return; touchId = finger = null; goHome(game); play('toBase') }
-$('stop').onclick = () => { play('turnOff'); bits.visible = false; menu('Bíp', 'Help the robot clean up!') }
+$('stop').onclick = () => { sounds?.hush(); play('turnOff'); bits.visible = false; menu('Bíp', 'Help the robot clean up!') }
 
 function tick(dt) {
   clock += dt; if (!playing) return motor(null)
@@ -122,7 +122,7 @@ function tick(dt) {
     if (e.type === 'roll') { for (const c of e.items) drop(c); view(e.bunny); play('roll') }
     if (e.type === 'cleaned') play('roll')
     if (e.type === 'docked') if (game.phase !== 'done') play('docked')
-    if (e.type === 'empty') { emptying = { left: e.amount, amount: e.amount, wait: .3, puff: 0 }; nextAt = clock + 2.9; play('empty') }
+    if (e.type === 'empty') { emptying = { left: e.amount, amount: e.amount, wait: .9, puff: 0 }; nextAt = clock + 5.7; play('empty') }
     if (e.type === 'asks') { play('asks'); askedAt = clock }
     if (e.type === 'notyet') play('notYet')
     if (e.type === 'right') {
@@ -132,7 +132,7 @@ function tick(dt) {
     board()
   }
   if (emptying && (emptying.wait -= dt) < 0 && emptying.left > 0) {      // the bin counts down while its dust flies to the base
-    const was = Math.ceil(emptying.left); emptying.left = Math.max(0, emptying.left - dt * emptying.amount / 1.25); if (Math.ceil(emptying.left) !== was) board()
+    const was = Math.ceil(emptying.left); emptying.left = Math.max(0, emptying.left - dt * emptying.amount / 2.9); if (Math.ceil(emptying.left) !== was) board()
     if ((emptying.puff -= dt) < 0) { emptying.puff = .09; const m = new THREE.Mesh(crumbGeo, crumbMats[Math.random() < .5 ? 0 : 1]), at = robot.position
       m.userData = { t: 0, x: at.x, z: at.z, up: 1.1, to: V(DOCK.x + (Math.random() - .5) * .5, .4, DOCK.z - .5), len: .55 }; m.position.copy(at); scene.add(m); flying.push(m) }
   }

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Laundry Day</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#cde4f3">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="../icon.png">
+<script src="../offline.js" defer></script>
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent }
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: #bcd6ea; color: #22304a;
+    font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif; font-weight: 700;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block }
+  button { font: inherit; color: inherit; border: 0; touch-action: manipulation }
+  button:focus-visible { outline: 4px solid #22304a; outline-offset: 3px }
+  .corner { position: fixed; top: calc(12px + env(safe-area-inset-top)); height: 56px; border-radius: 28px; background: #ffffffe6 }
+  #stop { left: calc(14px + env(safe-area-inset-left)); padding: 0 22px; font-size: 20px } #sound { right: calc(14px + env(safe-area-inset-right)); width: 56px; padding: 15px }
+  svg { width: 26px; height: 26px; display: block; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round }
+  #sound .off, #sound[aria-pressed=false] .on { display: none } #sound[aria-pressed=false] .off { display: inline }
+  #board { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); text-align: center; padding: 10px 26px 12px; background: #ffffffe6; border-radius: 28px; min-width: 280px; pointer-events: none }
+  #sum { font-size: clamp(34px, 5.4vmin, 52px); line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; display: flex; align-items: center; justify-content: center; gap: .28em } #sum:empty { display: none }
+  #sum button { background: #dff3ef; color: #0c6f63; border-radius: .4em; padding: 0 .35em; pointer-events: auto; font-variant-numeric: tabular-nums } #sum .q { color: #0f7d70 }
+  #sum span { display: inline-flex; flex-direction: column; line-height: 1 } #sum small { font-size: .4em; margin-top: .15em }
+  .Fill { color: #1f7bb5 } .Wash { color: #0c7d70 } .Rinse { color: #6a57c9 } .Spin { color: #b95c00 }
+  #say { font-size: clamp(20px, 2.9vmin, 27px); min-height: 1.3em }
+  #tools { position: fixed; bottom: calc(14px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; gap: 14px } #tools:empty { display: none }
+  #tools button { min-width: 104px; height: 68px; padding: 0 20px; border-radius: 26px; background: #fff; box-shadow: 0 6px 0 #86a8c0; font-size: 21px; white-space: nowrap; font-variant-numeric: tabular-nums }
+  #tools button:active { transform: translateY(4px); box-shadow: 0 2px 0 #86a8c0 } #tools button:disabled { opacity: .4 } #tools .chip { font-size: 34px; min-width: 92px; color: #0c6f63 } #tools i { font-style: normal; color: #b9c8d4; letter-spacing: 2px } #tools i b { color: #ff7a59 }
+  #card { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; pointer-events: none;
+    padding: calc(max(26px, 4vh) + env(safe-area-inset-top)) 20px calc(4vh + env(safe-area-inset-bottom)); background: linear-gradient(#cde4f3f5, #cde4f300 34%) } #card > * { pointer-events: auto }
+  h1 { font-size: clamp(42px, 8vmin, 80px); line-height: 1.05; font-weight: 800 } #line { font-size: clamp(20px, 3.2vmin, 28px) }
+  #pick { margin-top: auto; display: flex; gap: 18px; justify-content: center }
+  #pick button { min-width: 180px; padding: 14px 26px 18px; border-radius: 30px; background: #fff; box-shadow: 0 7px 0 #86a8c0; font-size: clamp(20px, 3vmin, 27px); white-space: nowrap } #pick button:active { transform: translateY(5px); box-shadow: 0 2px 0 #86a8c0 }
+  #pick svg { width: 58px; height: 58px; margin: 0 auto 6px; color: #0c7d70; stroke-width: 1.8 }
+  body:not(.play) .game, body.play #card { display: none !important } body.loading #pick { visibility: hidden }
+  @media (max-width: 700px) and (min-height: 501px) { #board { top: calc(78px + env(safe-area-inset-top)); width: max-content; max-width: 94vw; padding: 8px 16px 10px } #sum { font-size: 31px; flex-wrap: wrap; gap: 3px 7px } h1 { font-size: 38px } #tools { gap: 9px } #tools button { min-width: 0; padding: 0 15px; height: 60px; font-size: 18px } #tools .chip { font-size: 29px; min-width: 80px } #pick { gap: 12px } #pick button { min-width: 140px; padding: 12px 14px 15px } }
+  /* A phone held sideways: words on the left, buttons on the right, the machine gets the full height */
+  @media (max-height: 500px) {
+    .corner { top: 8px; height: 44px } #stop { padding: 0 16px; font-size: 17px } #sound { width: 44px; padding: 10px } #sound svg { width: 24px; height: 24px }
+    #board { top: 64px; left: calc(10px + env(safe-area-inset-left)); transform: none; width: 27vw; min-width: 0; padding: 10px 8px; border-radius: 20px } #sum { font-size: 23px; flex-wrap: wrap; gap: 4px 6px } #say { font-size: 17px }
+    #tools { left: auto; right: calc(12px + env(safe-area-inset-right)); bottom: 50%; transform: translateY(calc(50% + 22px)); flex-direction: column; gap: 12px } #tools button { height: 52px; border-radius: 20px; font-size: 16px; min-width: 96px; padding: 0 12px } #tools .chip { font-size: 25px }
+    #card { padding: 8px 14px 10px; gap: 0 } h1 { font-size: 32px } #line { font-size: 16px } #pick button { min-width: 130px; padding: 6px 14px 8px; border-radius: 20px; font-size: 16px; box-shadow: 0 4px 0 #86a8c0 } #pick svg { width: 34px; height: 34px; margin-bottom: 2px }
+  }
+</style>
+<script type="importmap">{ "imports": { "three": "../vendor/three.module.js" } }</script>
+</head>
+<body class="loading">
+<div id="safe" style="position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"></div>
+<div id="board" class="game"><div id="sum"></div><div id="say" aria-live="polite"></div></div>
+<div id="tools" class="game"></div>
+<button id="stop" class="corner game">Stop</button>
+<div id="card"><a href="../" style="position:fixed;left:14px;top:calc(12px + env(safe-area-inset-top));padding:12px 18px;border-radius:28px;background:#ffffffe6;color:#23303a;font-size:17px;font-weight:700;text-decoration:none">Games</a><h1 id="title">Laundry Day</h1><p id="line">Let's run the washing machine!</p>
+  <div id="pick"><button data-kind="just"><svg viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><circle cx="12" cy="14" r="4.6"/><path d="M7.5 6h.01M11 6h5.5M8.6 14.4c1.6-1.4 2.7 1 4.2 0 1-.7 1.700-.6 2.500-.1"/></svg>Just wash</button>
+  <button data-kind="time"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.500" r="8"/><path d="M12 13.500V9M12 13.500l3 2M9.500 2.500h5M12 2.500v3"/></svg>Make the time</button></div></div>
+<button id="sound" class="corner" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 8.500a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/><path class="off" d="M17 9.500l5 5M22 9.500l-5 5"/></svg></button>
+<script type="module" src="./game.js"></script>
+</body>
+</html>

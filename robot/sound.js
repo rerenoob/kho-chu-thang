@@ -8,11 +8,11 @@ export function makeSounds(ctx, out = ctx.destination) {
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
 
   const make = (kind, set) => { const n = ctx['create' + kind](); for (const [k, v] of Object.entries(set)) n[k] instanceof AudioParam ? n[k].value = v : n[k] = v; return n }
-  function note(f, len = .16, vol = .07, delay = 0, slide = 1, type = 'sine') {
+  function note(f, len = .16, vol = .07, delay = 0, slide = 1, type = 'sine', to = master) {
     const t = ctx.currentTime + delay, o = make('Oscillator', { type }), g = ctx.createGain()
     o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * slide, t + len)
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + len)
-    o.connect(g).connect(master); o.start(t); o.stop(t + len + .02)
+    o.connect(g).connect(to); o.start(t); o.stop(t + len + .02)
   }
   function whoosh(from, to, len, vol, delay = 0) {          // air rushing in
     const t = ctx.currentTime + delay, s = make('BufferSource', { buffer: hiss }), f = make('BiquadFilter', { type: 'bandpass', Q: 1.6 }), g = ctx.createGain()
@@ -23,7 +23,7 @@ export function makeSounds(ctx, out = ctx.destination) {
 
   // The motor: a low hum, a whirr and soft air, all following how fast Bíp drives. Mostly above 250 Hz, because an iPad's
   // small speakers hardly play anything lower
-  let motor = null
+  let motor = null, jet = null
   function startMotor() {
     const gain = make('Gain', { gain: 0 }), soft = make('BiquadFilter', { type: 'lowpass', frequency: 1300, Q: .4 })
     const hum = make('Oscillator', { type: 'triangle', frequency: 147 }), humGain = make('Gain', { gain: .3 }), whirr = make('Oscillator', { type: 'sawtooth', frequency: 295 }), whirrGain = make('Gain', { gain: .17 })
@@ -61,12 +61,23 @@ export function makeSounds(ctx, out = ctx.destination) {
     puff() { whoosh(1500, 450, .3, .2); note(520, .16, .05, 0, 1.6); note(780, .14, .04, .08, 1.3) },
     toBase() { note(784, .12, .055, 0, 1, 'triangle'); note(587, .2, .055, .13, 1, 'triangle') },
     docked() { note(440, .1, .06, 0, 1, 'triangle'); note(659, .1, .06, .1, 1, 'triangle'); note(880, .3, .06, .2, 1, 'triangle') },
-    empty() {                                               // parked after a right answer: the base sucks the bin empty, dust rattles through, the lid shuts
-      const d = .15; whoosh(350, 1500, .5, .34, d); whoosh(1300, 1700, 1, .4, d + .3); whoosh(1700, 260, .55, .34, d + 1.15)
-      note(150, .45, .05, d, 2.2, 'sawtooth'); note(330, .9, .045, d + .4, 1.06, 'sawtooth'); note(345, .5, .045, d + 1.25, .4, 'sawtooth')
-      for (let i = 0; i < 16; i++) note(1500 + Math.random() * 1800, .025, .035, d + .25 + i * .07 + Math.random() * .04, .7, 'triangle')
-      note(190, .1, .11, d + 1.75, .6, 'triangle'); whoosh(1400, 700, .05, .3, d + 1.75)
+    /** Parked after a right answer: the base sucks the bin empty like a jet engine. About 5 seconds: spools up, roars, winds down, clunk.
+        Loud on purpose, so it has its own way out, rounded off softly at the top instead of being turned down by the limiter. */
+    empty() {
+      this.hush(); const t = ctx.currentTime + .05, up = 1.4, hold = 3.7, end = 5.1, bus = make('Gain', { gain: 1 }), curve = new Float32Array(1025); for (let i = 0; i < 1025; i++) curve[i] = Math.tanh((i / 512 - 1) * 2.2) * .92
+      const shape = make('WaveShaper', { curve }), parts = []; bus.connect(shape).connect(out)
+      const sweep = (p, a, b, c) => { p.setValueAtTime(a, t); p.exponentialRampToValueAtTime(b, t + up); p.linearRampToValueAtTime(b * 1.06, t + hold); p.exponentialRampToValueAtTime(c, t + end) }
+      const swell = (vol, late = 0) => { const g = make('Gain', { gain: 0 }); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol * .12, t + .12); g.gain.exponentialRampToValueAtTime(vol, t + up + late); g.gain.setValueAtTime(vol, t + hold); g.gain.exponentialRampToValueAtTime(.0001, t + end); g.connect(bus); return g }
+      const air = (type, Q, a, b, c, vol) => { const n = make('BufferSource', { buffer: hiss, loop: true }), f = make('BiquadFilter', { type, Q }); sweep(f.frequency, a, b, c); n.connect(f).connect(swell(vol)); n.start(t, Math.random()); n.stop(t + end + .05); parts.push(n) }
+      const tone = (type, a, b, c, vol) => { const o = make('Oscillator', { type }); sweep(o.frequency, a, b, c); o.connect(swell(vol, .1)); o.start(t); o.stop(t + end + .05); parts.push(o) }
+      air('lowpass', .5, 250, 2600, 200, .5); air('bandpass', 1.1, 300, 1500, 220, .8); air('bandpass', 3, 700, 4200, 500, .4)                     // rushing air
+      tone('sawtooth', 70, 205, 60, .07); tone('sawtooth', 72, 208, 61, .07); tone('sine', 380, 2350, 260, .11); tone('sine', 570, 3540, 390, .06); tone('triangle', 190, 1175, 130, .08)   // the turbine
+      jet = { bus, parts }; bus.gain.setValueAtTime(1, t)
+      for (let i = 0; i < 42; i++) note(1500 + Math.random() * 1800, .025, .05, .9 + i * .07 + Math.random() * .05, .7, 'triangle', bus)              // dust rattling up the pipe
+      note(190, .14, .5, end + .05, .55, 'triangle', bus); note(1300, .03, .25, end + .05, .6, 'triangle', bus)                                      // the lid shuts
     },
+    /** Cuts the jet off quickly, for Stop and the sound button */
+    hush() { if (!jet) return; const { bus, parts } = jet, t = ctx.currentTime; jet = null; bus.gain.cancelScheduledValues(t); bus.gain.setTargetAtTime(0, t, .03); setTimeout(() => bus.disconnect(), 300); for (const p of parts) try { p.stop(t + .25) } catch {} },
     bark(k = 1) { for (const d of [0, .17 / k]) { note(430 * k, .1 / k, .075, d, .45, 'triangle'); note(215 * k, .11 / k, .05, d, .5, 'sawtooth'); whoosh(900, 420, .09, .12, d) } },
     boing() { note(200, .26, .08, 0, 1.9, 'triangle'); note(330, .18, .03, .05, 1.5) },
     rustle() { whoosh(2600, 1500, .16, .12); whoosh(1900, 2900, .2, .1, .13) },

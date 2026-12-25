@@ -145,7 +145,7 @@ export function step(g, dt, target) {
     g.docked = true; g.going = false; events.push({ type: 'docked' })
   } else if (!parked && Math.hypot(r.x - DOCK.x, r.z - DOCK.z) > .7) g.docked = false
   if (g.docked && g.phase === 'base') {
-    g.phase = 'count'; if (g.problem.kind === 'sub') { g.bin = 0; events.push({ type: 'empty' }) }   // when adding, the bin holds the answer
+    g.phase = 'count'
     g.mats = mats.map((m, i) => ({ ...m, n: g.problem.choices[i], hold: 0, out: false, armed: false }))
     events.push({ type: 'asks' })
   } else if (g.phase === 'count') for (const m of g.mats) {
@@ -156,6 +156,7 @@ export function step(g, dt, target) {
     const right = m.n === g.problem.answer
     if (right) g.phase = 'done'; else { m.out = true; m.hold = 0; g.misses++; lineUp(g) }
     events.push({ type: right ? 'right' : 'notyet', mat: m })
+    if (right) { events.push({ type: 'empty', amount: g.bin }); g.bin = 0 }              // a right answer empties the bin, whatever the sum
     break
   }
   return events

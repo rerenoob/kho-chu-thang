@@ -84,6 +84,7 @@ for (const n of ['gesturestart', 'contextmenu']) document.addEventListener(n, e 
 function target() { if (!finger) return null; ray.setFromCamera(finger, camera); return ray.ray.intersectPlane(floor, spot) ? { x: spot.x, z: spot.z } : null }
 
 // ---------- Game ----------
+let emptying = null                                        // the bin on its way out after a right answer: { left, amount, wait }
 let game = null, playing = false, kind = 'mix', round = 0, clock = 0, aim = null, nextAt = 0, happy = -9, askedAt = -9
 const level = { add: 0, sub: 0 }                            // rises after a round with no misses; forgotten when the page closes
 const span = (cls, t) => `<span class="${cls}">${t}</span>`
@@ -93,13 +94,13 @@ function board() {
   $('say').textContent = game.phase === 'clean' ? (p.kind === 'add' ? 'Vacuum it all up' : game.bin ? `${game.need} more` : `Vacuum up ${p.b}`)
     : game.phase === 'base' ? 'Back to base!' : game.phase === 'count' ? (game.misses ? 'Count them. Try again' : p.kind === 'add' ? 'How many altogether?' : 'Count what\'s left') : 'Yes!'
   $('base').classList.toggle('now', game.phase === 'base')
-  const tens = Math.floor(game.bin / 10), ones = game.bin % 10
+  const bin = emptying ? Math.ceil(emptying.left) : game.bin, tens = Math.floor(bin / 10), ones = bin % 10
   $('tens').innerHTML = '<i>10</i>'.repeat(tens); $('ones').innerHTML = Array.from({ length: 10 }, (_, i) => `<i class="${i < ones ? 'in' : ''}"></i>`).join('')
   $('rooms').innerHTML = Array.from({ length: ROUNDS }, (_, i) => `<i class="${i < round + (game.phase === 'done') ? 'in' : ''}"></i>`).join('')
 }
 function deal() {
   for (const it of [...views.keys()]) drop(it)
-  const k = kind === 'mix' ? (round % 2 ? 'add' : 'sub') : kind, old = game?.robot
+  emptying = null; const k = kind === 'mix' ? (round % 2 ? 'add' : 'sub') : kind, old = game?.robot
   game = newRound(makeProblem(k, level[k]), Math.random, layout); if (old) Object.assign(game.robot, old, { speed: 0 })
   game.beds = beds; nextAt = 0; board()
 }
@@ -121,14 +122,19 @@ function tick(dt) {
     if (e.type === 'roll') { for (const c of e.items) drop(c); view(e.bunny); play('roll') }
     if (e.type === 'cleaned') play('roll')
     if (e.type === 'docked') play('docked')
-    if (e.type === 'empty') play('empty')
+    if (e.type === 'empty') { emptying = { left: e.amount, amount: e.amount, wait: .75, puff: 0 }; play('empty') }
     if (e.type === 'asks') { play('asks'); askedAt = clock }
     if (e.type === 'notyet') play('notYet')
     if (e.type === 'right') {
-      happy = clock; play('right'); nextAt = clock + 2.6
+      happy = clock; play('right'); nextAt = clock + 3.4
       const k = game.problem.kind; if (!game.misses) level[k] = Math.min(TOP, level[k] + (round % 2 || kind === 'mix' ? 1 : 0))
     }
     board()
+  }
+  if (emptying && (emptying.wait -= dt) < 0 && emptying.left > 0) {      // the bin counts down while its dust flies to the base
+    const was = Math.ceil(emptying.left); emptying.left = Math.max(0, emptying.left - dt * emptying.amount / 1.25); if (Math.ceil(emptying.left) !== was) board()
+    if ((emptying.puff -= dt) < 0) { emptying.puff = .09; const m = new THREE.Mesh(crumbGeo, crumbMats[Math.random() < .5 ? 0 : 1]), at = robot.position
+      m.userData = { t: 0, x: at.x, z: at.z, up: 1.1, to: V(DOCK.x + (Math.random() - .5) * .5, .4, DOCK.z - .5), len: .55 }; m.position.copy(at); scene.add(m); flying.push(m) }
   }
   if (nextAt && clock > nextAt) {
     if (++round < ROUNDS) return deal()
@@ -159,8 +165,8 @@ function draw(dt) {
     else { m.scale.setScalar(1.15 * (u.from ? 1 : ease(pop))); m.rotation.y = u.spin }
   }
   for (const m of [...flying]) {
-    const t = (m.userData.t += dt / .22); if (t >= 1) { scene.remove(m); flying.splice(flying.indexOf(m), 1); continue }
-    m.position.set(m.userData.x + (robot.position.x - m.userData.x) * t, 0, m.userData.z + (robot.position.z - m.userData.z) * t); m.scale.setScalar(1.1 * (1 - t * .9))
+    const u = m.userData, to = u.to || robot.position, t = (u.t += dt / (u.len || .22)); if (t >= 1) { scene.remove(m); flying.splice(flying.indexOf(m), 1); continue }
+    m.position.set(u.x + (to.x - u.x) * t, u.up ? .4 + Math.sin(t * Math.PI) * u.up : 0, u.z + (to.z - u.z) * t); m.scale.setScalar(1.1 * (1 - t * (u.up ? .5 : .9)))
   }
   matMeshes.forEach((v, i) => {
     const m = playing && game.mats[i], on = m ? 1 : 0; v.k += (on - v.k) * Math.min(1, dt * 9); v.m.visible = v.k > .02

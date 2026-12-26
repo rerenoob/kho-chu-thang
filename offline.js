@@ -1,7 +1,7 @@
 // Written by robot-math/publish.py. Saves the games for offline play and brings in new versions without interrupting a game.
 (() => {
   const sw = navigator.serviceWorker; if (!sw) return
-  const playing = () => window.robotGame?.playing || window.corgi?.playing || window.laundry?.playing
+  const playing = () => window.robotGame?.playing || window.corgi?.playing || window.laundry?.playing || window.kitchen?.playing
   let old = sw.controller
   // A new version has taken over: show it now, or if a game is being played, the next time a page opens
   sw.addEventListener('controllerchange', () => { if (old && !playing()) location.reload(); old = sw.controller })

@@ -8,7 +8,17 @@ const FILES = {
  "dumplings/unlock.js": "0b7f9ee98ff578a87faa183ef919ebf51a5fcc58ab3e23cfb0ea819dfb8b6bef",
  "dumplings.jpg": "30d501b024c2750639a055b36154384dab6922d2352a43240128db2cea448291",
  "icon.png": "6e71694baecf8990fbea8181808ba5c66a26290997f662183cd30e7d7d82e8c0",
- "": "0211d4df20b7ef76c87ce6b721c9a097ffc8d60db677e5fbfdd15de3047e1456",
+ "": "7d7c86d1982e552e169c82234fbcea3fd018cdf706b5a2d1d125f539b87f8d0f",
+ "kitchen/clicks.js": "92d103f18df81df6c87817a572d8ed1cde87da346aaf7502d8ef089b947a0d12",
+ "kitchen/cook.js": "4afb8b815dca69532c85a6847e5961f79a5467114db9d1d5a5eb6c4c643a6378",
+ "kitchen/food.js": "91e011a74dfd7213c08157c9d1d20840d3f81b8fd62e15ebd2b62a0658acab19",
+ "kitchen/game.js": "2f19a1efad750254bdb1a99277cff8b2c66fd2b1897a84c242153cf767c6a55e",
+ "kitchen/": "a24f4f943169634fc1f82f611c26fe4026bb27d27a18d8b96ffe1df63fe81a1a",
+ "kitchen/kitchen.glb": "ada4eacfc081ca2f1e43bebcd6cf7afc04a27318e8c1e84f69164f06849dd591",
+ "kitchen/moves.js": "c03d933b11fff738e2b1bd67e51b7a01d3816727f319eae3de5a549e54d36f92",
+ "kitchen/sound.js": "c62cd2836e5f58bed9638e647b9a90a3c8ca0a3ef83d9ae617e131bce10015c6",
+ "kitchen/unlock.js": "0b7f9ee98ff578a87faa183ef919ebf51a5fcc58ab3e23cfb0ea819dfb8b6bef",
+ "kitchen.jpg": "239951bb4fb0a0d7c93a85ee01bc156c661171f46b00ff0503ca0c4be4ca4dcd",
  "laundry/cloth.js": "9316274e8e88e47151daa3a7b15ad79705c684edf0f09249370d283466468a66",
  "laundry/fluff.js": "f28f8f7fe79393cac4c66a4bcb5eb7f6b8211219dbf6e5938e9e7816cdf6b178",
  "laundry/game.js": "9a474f2f7d8509190896d3abf74b9d23fb99aebee80e27f429d8d4d83447eb83",
@@ -21,7 +31,7 @@ const FILES = {
  "laundry/wash.js": "047a94acddfa56e6124cff80d817e42e2349145d836c9ccf79ccfed2925c904d",
  "laundry.jpg": "5f749cacf01585a2e5cb950a1b664facfce0d19e5211bdb368feda2da367d23f",
  "manifest.json": "707f1049815b88cedc71b34e256eb2e3de8d7ae7dc3879c0c937b52aba49f6d5",
- "offline.js": "879e2924872ae69022bb112ebb61bb19fab1fd55737f06436080e49ff280d58b",
+ "offline.js": "6de7f9d6eb98d15ae41a1c98d07acb03b3df8116bbaaa1d3aa0897fe2688d408",
  "robot/alii.glb": "58c2645841fc3899f988d36b1bbc7b8fcd8502b93dbcbe924f76d91303837369",
  "robot/clean.js": "fa1876b1e2a2d123ad795cefeb778b2d78a8ab36cc226939e45533eb1308189c",
  "robot/fun.js": "51d5c591d1c2fab1bceca5623556ce25c98a2600aa9ba35f4b46ee00492eddda",
@@ -39,7 +49,7 @@ const FILES = {
  "vendor/utils/BufferGeometryUtils.js": "fd5a27dce7880979e264b79395d35f123a86835a9ef5b90dc5b4db697abc40c6",
  "vendor/utils/SkeletonUtils.js": "b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f"
 } // path: sha256 of its contents
-const CACHE = 'games-322524bea999'
+const CACHE = 'games-10076547167a'
 const at = path => new URL(path, registration.scope).href
 const hex = buffer => [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, '0')).join('')
 const good = async (response, hash) => response?.ok && hex(await crypto.subtle.digest('SHA-256', await response.clone().arrayBuffer())) === hash

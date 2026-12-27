@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dog Vet</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#bfe6fa">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="../icon.png">
+<script src="../offline.js" defer></script>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../kit/kit.css">
+<style>
+  :root { --sky: #bfe6fa; --edge: #8fb5cc; --fade: #cdebfbf5; --fade-end: #cdebfb00 44% }
+  #help p { font-size: clamp(20px, 2.9vmin, 27px); line-height: 1.3; color: #22304a; margin: 0 auto } #board.side #help p { text-align: left; margin: 0 }
+  #pick .star { position: absolute; top: -12px; right: -8px; width: 44px; height: 44px; color: #d98a00; fill: #ffd257; margin: 0 } #pick button { position: relative } #pick button:not(.seen) .star { display: none }
+  @media (max-width: 700px) and (min-height: 501px) { #help p { font-size: 19px } } @media (max-height: 500px) { #help { width: auto } #help p { font-size: 15px } #pick .star { width: 26px; height: 26px; top: -8px } }
+</style>
+<script type="importmap">{ "imports": { "three": "../kit/three/three.module.js" } }</script>
+</head>
+<body class="loading">
+<div id="safe" style="position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"></div>
+<div id="flash"></div>
+<div id="board" class="game"><div id="sum"></div><div id="help"></div><div id="say" aria-live="polite"></div></div>
+<div id="tools" class="game"></div>
+<button id="stop" class="corner game">Stop</button>
+<div id="card"><a href="../" style="position:fixed;left:14px;top:calc(12px + env(safe-area-inset-top));padding:12px 18px;border-radius:28px;background:#ffffffe6;color:#23303a;font-size:17px;font-weight:700;text-decoration:none">Games</a><h1 id="title">Dog Vet</h1><p id="line">Who needs the vet?</p><div id="story" hidden></div>
+  <div id="mode" role="group" aria-label="How to play"><button data-mode="just" aria-pressed="true">Just visit<small>after vet math</small></button><button data-mode="math" aria-pressed="false">Vet math</button></div>
+  <div id="pick"><button data-dog="Alii"><svg viewBox="0 0 24 24" style="fill:currentColor;color:#e36a86"><ellipse cx="12" cy="15.500" rx="5" ry="4.200"/><circle cx="5.500" cy="10" r="1.700"/><circle cx="9.700" cy="6.500" r="1.800"/><circle cx="14.300" cy="6.500" r="1.800"/><circle cx="18.500" cy="10" r="1.700"/></svg><svg class="star" viewBox="0 0 24 24" aria-label="All better"><path d="M12 2.800l2.800 5.900 6.400.800-4.700 4.500 1.200 6.400L12 17.200l-5.700 3.200 1.200-6.400L2.800 9.500l6.400-.800z"/></svg>Alii</button>
+  <button data-dog="Khaan"><svg viewBox="0 0 24 24" style="fill:currentColor;color:#2f9c95"><ellipse cx="12" cy="15.500" rx="5" ry="4.200"/><circle cx="5.500" cy="10" r="1.700"/><circle cx="9.700" cy="6.500" r="1.800"/><circle cx="14.300" cy="6.500" r="1.800"/><circle cx="18.500" cy="10" r="1.700"/></svg><svg class="star" viewBox="0 0 24 24" aria-label="All better"><path d="M12 2.800l2.800 5.900 6.400.800-4.700 4.500 1.200 6.400L12 17.200l-5.700 3.200 1.200-6.400L2.800 9.500l6.400-.800z"/></svg>Khaan</button>
+  <button data-dog="Pisa"><svg viewBox="0 0 24 24" style="fill:currentColor;color:#c98a1a"><ellipse cx="12" cy="15.500" rx="5" ry="4.200"/><circle cx="5.500" cy="10" r="1.700"/><circle cx="9.700" cy="6.500" r="1.800"/><circle cx="14.300" cy="6.500" r="1.800"/><circle cx="18.500" cy="10" r="1.700"/></svg><svg class="star" viewBox="0 0 24 24" aria-label="All better"><path d="M12 2.800l2.800 5.900 6.400.800-4.700 4.500 1.200 6.400L12 17.200l-5.700 3.200 1.200-6.400L2.800 9.500l6.400-.800z"/></svg>Pisa</button></div></div>
+<button id="sound" class="corner" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 8.500a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/><path class="off" d="M17 9.500l5 5M22 9.500l-5 5"/></svg></button>
+<script type="module" src="./game.js"></script>
+</body>
+</html>

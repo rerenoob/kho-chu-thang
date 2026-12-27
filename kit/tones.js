@@ -35,8 +35,14 @@ export function makeTones(ctx, out = ctx.destination, KIND = {}) {
     if (!l) { if (k < .01) return; const [type, f, Q, vol] = KIND[name], s = make('BufferSource', { buffer: hiss, loop: true }), flt = make('BiquadFilter', { type, frequency: f, Q }), g = make('Gain', { gain: 0 }), w = make('Oscillator', { frequency: name === 'boil' ? 7.3 : 4.1 }), wg = make('Gain', { gain: f * .22 }); w.connect(wg).connect(flt.frequency); s.connect(flt).connect(g).connect(master); s.start(t, Math.random()); w.start(); l = on[name] = { s, w, g, vol } }
     l.g.gain.setTargetAtTime(l.vol * k, t, .12); if (k < .01) { l.s.stop(t + .8); l.w.stop(t + .8); delete on[name] }
   }
+  let hum = null
+  /** A car or a bus. k: 0 off, up to 1 at full speed */
+  function engine(k) { const t = ctx.currentTime; if (k <= 0) { if (hum) { const h = hum; hum = null; h.g.gain.setTargetAtTime(0, t, .15); h.a.stop(t + 1); h.b.stop(t + 1) } return }
+      if (!hum) { const a = make('Oscillator', { type: 'sawtooth', frequency: 60 }), b = make('Oscillator', { type: 'square', frequency: 91 }), f = make('BiquadFilter', { type: 'lowpass', frequency: 700 }), g = make('Gain', { gain: 0 }); a.connect(f); b.connect(f); f.connect(g).connect(master); a.start(); b.start(); hum = { a, b, g } }
+      hum.g.gain.setTargetAtTime(.02 + .025 * k, t, .1); hum.a.frequency.setTargetAtTime(62 + 70 * k, t, .2); hum.b.frequency.setTargetAtTime(93 + 104 * k, t, .2) }
   const shared = {
-    level, hush() { for (const n in on) level(n, 0) },
+    engine, horn() { for (const f of [311, 392]) { note(f, .5, .09, 0, 1, 'sawtooth'); note(f, .5, .05, 0, 1, 'square') } },
+    level, hush() { for (const n in on) level(n, 0); engine(0) },
     /** n clicks for a dial that moved n minutes and is now at to; every fifth minute is deeper */
     click(n = 1, to = 1, up = true, vol = 1) { const count = Math.min(n, 6); for (let i = 0; i < count; i++) { const minute = up ? to - (count - 1 - i) : to + (count - 1 - i); sharp(clicks[+(minute % 5 === 0)][Math.floor(Math.random() * 4)], vol, i * .016) } },
     ready() { bell(784, .05, .045, .3); bell(1047, .17, .045, .4) }, notYet() { note(300, .2, .04); note(300, .2, .03, .22) }, count(i) { note([523, 587, 659, 784, 880][i % 5] * (i > 4 ? 1.5 : 1), .14, .045, .05, 1, 'triangle') },

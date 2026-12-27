@@ -15,7 +15,7 @@ export function makeStage({ sky = 0xbfe6fa, ground = 0xf0dccb, bright = 2.5, sun
   sun.shadow.mapSize.set(1536, 1536); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 44 }); scene.add(hemi, sun, sun.target)
 
   // ----- Finger -----
-  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), level = new THREE.Plane(V(0, 1, 0), 0), spot = V(0, 0, 0)
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), level = new THREE.Plane(V(0, 1, 0), 0), upright = new THREE.Plane(V(0, 0, 1), 0), spot = V(0, 0, 0)
   const onScreen = p => { const q = p.clone().project(camera); return { x: (q.x + 1) / 2 * innerWidth, y: (1 - q.y) / 2 * innerHeight } }
   /** Is the finger within r (world units) of a point? Never less than a fingertip on screen */
   const near = (e, p, r) => { const a = onScreen(p), b = onScreen(p.clone().add(V(r, 0, 0))); return Math.hypot(e.clientX - a.x, e.clientY - a.y) < Math.max(32, Math.abs(b.x - a.x)) }
@@ -23,6 +23,8 @@ export function makeStage({ sky = 0xbfe6fa, ground = 0xf0dccb, bright = 2.5, sun
   const angleAt = (e, p) => { const c = onScreen(p); return Math.atan2(e.clientX - c.x, c.y - e.clientY) }
   /** Where the finger points on a level surface at height y */
   const planeAt = (e, y) => { ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(ndc, camera); level.constant = -y; return ray.ray.intersectPlane(level, spot) ? spot.clone() : null }
+  /** Where the finger points on an upright surface at depth z */
+  const wallAt = (e, z) => { ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(ndc, camera); upright.constant = -z; return ray.ray.intersectPlane(upright, spot) ? spot.clone() : null }
   /** One finger at a time. down(e), move(e), up(e); smooth(): true when every small movement counts, as for drawing */
   function touch({ down, move, up, smooth }) {
     let id = null
@@ -78,7 +80,7 @@ export function makeStage({ sky = 0xbfe6fa, ground = 0xf0dccb, bright = 2.5, sun
   /** Begin: tick(dt) moves things, draw(dt) shows them */
   function run(tick, draw) { let last = 0; document.body.classList.remove('loading'); renderer.setAnimationLoop(t => { const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; tick(dt); fall(dt); draw(dt || .001) }) }
   const failed = e => { console.error(e); $('line').textContent = 'Could not load. Please reload the page.' }
-  return { renderer, canvas, scene, camera, hemi, sun, onScreen, near, angleAt, planeAt, touch, fit, plan, look, cut() { cam = null }, get views() { return views }, hint, party, tidy() { paper.visible = false }, photo, load, unpack, run, failed, render() { renderer.render(scene, camera) } }
+  return { renderer, canvas, scene, camera, hemi, sun, onScreen, near, angleAt, planeAt, wallAt, touch, fit, plan, look, cut() { cam = null }, get views() { return views }, hint, party, tidy() { paper.visible = false }, photo, load, unpack, run, failed, render() { renderer.render(scene, camera) } }
 }
 /** Words and buttons, rebuilt only when they change, so a button never moves under a finger */
 export function show(id, html) { const o = $(id); if (o && o.dataset.html !== html) { o.innerHTML = html; o.dataset.html = html } }

@@ -1,6 +1,8 @@
 import { makeAudio } from '../kit/audio.js'
 import { clearTable, DOG_FILES, makeDogs, SPEED } from '../kit/dogs.js'
 import { makeMotion } from '../kit/motion.js'
+import { fitText, round, sheets } from '../kit/sheet.js'
+import { readAloud } from '../kit/speak.js'
 import { $, calm, clamp, ease, lam, makeStage, paint, rnd, say, show, story as tellStory, THREE, V } from '../kit/stage.js'
 import { makeTimer } from '../kit/timer.js'
 import { turns } from '../kit/turns.js'
@@ -11,18 +13,9 @@ const PLAY = -13, LEARN = 0, LUNCH = 13, RECESS = 36, STOP = 58, HOME = 96   // 
 const LAWN = .125, SPINNER = V(RECESS - 3.4, LAWN - .1, -.6), SLIDE = V(RECESS + 1.6, .1, -1.8), CLOCK = V(RECESS + 9.7, LAWN, -1), LEAN = -.2, BUSZ = -2, SEAT = 1.43
 
 // ---------- Scene ----------
-const stage = makeStage({ bright: 2.55, sunny: 1.75, reach: 11, sunFrom: [-7, 17, 11], tops: [160, 122] }), { scene, onScreen, near, planeAt } = stage, motion = makeMotion(), tmp = new THREE.Object3D()
+const stage = makeStage({ bright: 2.55, sunny: 1.75, reach: 11, sunFrom: [-7, 17, 11], tops: [160, 122] }), { scene, onScreen, near, planeAt } = stage, motion = makeMotion(), tmp = new THREE.Object3D(), sheet = sheets(scene)
 const SKY = scene.background.clone(), SUNSET = new THREE.Color(0xffc79a)
 let T = {}, dogs = [], desks = [], blockGeo = null, timer = null      // T: every model by name
-
-/** A picture drawn with text, on a flat card or floating */
-const FONT = 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif'
-function sheet(w, h, W, H, float) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const mesh = float ? new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false })) : new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map, transparent: true })); if (float) { mesh.scale.set(W, H, 1); mesh.renderOrder = 15 }
-  let was = ''; scene.add(mesh); return { mesh, draw(key, fn) { if (key === was) return; was = key; const x = c.getContext('2d'); x.clearRect(0, 0, w, h); x.textAlign = 'center'; x.textBaseline = 'middle'; fn(x, w, h); map.needsUpdate = true } }
-}
-const fitText = (x, t, size, wide, weight = 800) => { do x.font = `${weight} ${size}px ${FONT}`; while (x.measureText(t).width > wide && (size -= 3) > 12) }
-const round = (x, a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, r); x.fill() }
 
 const audio = makeAudio('school-sound', makeSounds, () => part), { play, wake, heard } = audio, { carry, away, later } = motion
 // ---------- The dogs ----------
@@ -116,9 +109,9 @@ const PARTS = {
         else { q.lines.forEach((l, i) => chalk(x, l, w / 2, 70 + i * 92 + (q.lines.length < 3 ? 40 : 0), 74, w - 90)); chalk(x, q.ask, w / 2, h - 95, 88, w - 90, '#ffe08a') } })
       cards.forEach((c, i) => { c.mesh.visible = true; c.mesh.position.set(LEARN + (i - 1) * 2.9, .56, .87); c.mesh.rotation.x = -.12; const right = s.ok && i === q.right; c.draw([q.cards[i], s.off[i], right].join(), (x, w, h) => { x.fillStyle = right ? '#2fb39f' : s.off[i] ? '#d9dee4' : '#fff'; round(x, 4, 4, w - 8, h - 8, 34); x.fillStyle = right ? '#fff' : s.off[i] ? '#9aa5b1' : '#22304a'; fitText(x, q.cards[i], q.kind === 'sum' ? 128 : 84, w - 44); x.fillText(q.cards[i], w / 2, h / 2 + 6) }) }) },
     say: () => over ? 'Class is over. Good job!' : s.ok ? 'Yes!' : s.off.some(o => o) ? s.q.kind === 'sum' && s.q.op !== '×' ? 'Not that one. Count the dots' : 'Not that one. Look again' : s.q.kind === 'sum' ? 'Which dog has the answer?' : 'Read it. Which dog has the answer?', tools: () => window.speechSynthesis && audio.on && s.q?.kind === 'story' && !s.ok ? [['read', 'Read to me']] : [], todo: () => null,
-    do() { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance([...s.q.lines, s.q.ask].join(' ').replace(/Alii/g, 'Ah-lee').replace(/Khaan/g, 'Khahn').replace(/Pisa/g, 'Peeza')); u.lang = 'en-US'; u.rate = .85; speechSynthesis.speak(u) } catch {} },
+    do() { readAloud([...s.q.lines, s.q.ask].join(' ')) },
     tap(e) { if (s.ok || over) return; const i = [0, 1, 2].findIndex(i => near(e, cards[i].mesh.position, .95) || near(e, V(LEARN + (i - 1) * 2.9, 1.7, -1.1), .95)); if (i < 0 || s.off[i]) return; const d = dogs[i]
-      if (i === s.q.right) { s.ok = true; const k = s.q.kind; if (!s.off.some(o => o)) level[k] += .5; play('ready'); play('chalk'); play('bark', d.voice); trick(d, 'Jump'); try { speechSynthesis.cancel() } catch {} later(.4, () => { if (s.i === 1) keep() }); later(1.9, () => this.next()) } else { s.off[i] = true; play('notYet'); trick(d, 'Tilt') } this.show(); ui() } },
+      if (i === s.q.right) { s.ok = true; const k = s.q.kind; if (!s.off.some(o => o)) level[k] += .5; play('ready'); play('chalk'); play('bark', d.voice); trick(d, 'Jump'); readAloud(); later(.4, () => { if (s.i === 1) keep() }); later(1.9, () => this.next()) } else { s.off[i] = true; play('notYet'); trick(d, 'Tilt') } this.show(); ui() } },
   // ----- Lunch: fill the trays, eat, and vacuum the crumbs -----
   lunch: { view: 'lunch',
     enter() { gather([-2.4, 0, 2.4].map(x => V(LUNCH + x, 0, -1.75))); s.orders = makeOrders(level.lunch).map(o => ({ ...o, has: [0, 0, 0] })); s.d = 0; s.mode = 'serve'; s.food = [[], [], []]; s.trays = [0, 1, 2].map(i => add(T.Tray.clone(), V(LUNCH + (i - 1) * 2.4, .99, 0), 1.02)); FOOD.forEach((n, k) => { const at = V(LUNCH + (k - 1) * 2.25, 0, 2.7); add(T.Basket.clone(), at, 1.12); for (let i = 0; i < 5; i++) { const m = add(T[n].clone(), at.clone().add(V(Math.cos(i * 1.3) * .38 * (i > 0), .2 + (i ? .12 : .38), Math.sin(i * 1.3) * .34 * (i > 0))), 1.15); m.rotation.y = i * 2 } }); this.show() },

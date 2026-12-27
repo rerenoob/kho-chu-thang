@@ -3,6 +3,7 @@ import { GLTFLoader } from '../kit/three/loaders/GLTFLoader.js'
 import { makeAudio } from '../kit/audio.js'
 import { makeMoves } from '../kit/moves.js'
 import { $, calm, ease, say, V } from '../kit/stage.js'
+import { turns } from '../kit/turns.js'
 import { makeNet, middle, place, resting, SCALE, skin, tumbleCloth } from './cloth.js'
 import { makeFluff } from './fluff.js'
 import { makeSounds } from './sound.js'
@@ -139,7 +140,7 @@ let inDry = false, dryPuzzle = null, dogThere = false, dogWalk = 1, air = { turn
 const level = { build: 0, plan: 0, until: 0 }                         // rises after each solved puzzle; forgotten when the page closes
 const total = () => chips.reduce((a, b) => a + b, 0), playing = () => phase !== 'menu'
 const at = (v, dry = inDry) => v.clone().add(V(dry ? DX : 0, 0, 0))                       // the same spot on the washer or the dryer
-function go(p) { phase = p; since = 0; ui() }
+function go(p) { if (p === 'soap' && kind === 'just') turns.useFree(); if (p === 'won' && kind === 'time') turns.didMath(); phase = p; since = 0; ui() }
 function begin(k) {
   kind = k; bits.visible = false; document.body.classList.add('play'); wake(); dress(); paused = false; speed = 1; extra = 0; value = raw = 0; solved = false; chips = []; stages = []; left = 0; stage = -1; now = { water: 0, suds: 0, turn: 0, flow: 0, dirt: 0 }
   puzzle = k === 'time' ? (count++ % 2 ? makePuzzle('plan', level.plan) : makePuzzle('build', level.build)) : null; inDry = dogThere = help = false; doorWant2 = 0; air = { turn: 0, heat: 0, wet: 0 }; dropBalls(); fluff.reset()
@@ -149,8 +150,10 @@ function begin(k) {
 const dropBalls = () => { for (const b of balls) unit2.remove(b.mesh); balls = [] }
 function toDryer() { dogThere = true; doorWant2 = 1; play('doorOpen'); go('move') }
 function startDryer() { doorWant = doorWant2 = 0; play('doorShut'); inDry = true; puzzle = dryPuzzle; value = raw = 0; solved = false; chips = []; stages = []; stage = -1; speed = 1; go('set') }
-function menu(title, line) { phase = 'menu'; dogThere = false; stages = []; audio.sounds?.machine(null); held = null; document.body.classList.remove('play'); $('title').textContent = title; $('line').textContent = line }
-for (const b of document.querySelectorAll('#pick button')) b.onclick = () => begin(b.dataset.kind)
+function menu(title, line) { phase = 'menu'; dogThere = false; stages = []; audio.sounds?.machine(null); held = null; document.body.classList.remove('play'); $('title').textContent = title; $('line').textContent = line; showPick() }
+/** Just wash rests after one free load, until a Make the time load (or math in another game) is finished */
+function showPick() { document.querySelector('#pick [data-kind=just]').setAttribute('aria-disabled', !turns.free) } turns.watch(showPick)
+for (const b of document.querySelectorAll('#pick button')) b.onclick = () => { if (b.dataset.kind === 'just' && !turns.free) { showPick(); wake(); play('notYet'); $('line').textContent = 'First make the time, then just wash'; return } begin(b.dataset.kind) }
 $('stop').onclick = () => { play('off'); doorWant = doorWant2 = 0; air = { turn: 0, heat: 0, wet: 0 }; dropBalls(); fluff.reset(); inDry = help = false; bits.visible = false; value = 0; left = 0; now = { water: 0, suds: 0, turn: 0, flow: 0, dirt: 0 }; for (const c of clothes) if (c.at !== 'line' && c.at !== 'stack') { scene.remove(c.mesh, ...c.pegs); c.at = 'gone' } clothes = clothes.filter(c => c.at !== 'gone'); menu('Laundry Day', "Let's run the washing machine!") }
 
 function ui() {                                             // rebuilt only when something changed, so buttons never move under a finger

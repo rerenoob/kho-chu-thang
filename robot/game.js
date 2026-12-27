@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { GLTFLoader } from '../kit/three/loaders/GLTFLoader.js'
 import { makeSounds } from './sound.js'
+import { turns } from '../kit/turns.js'
 import { onTap, unlock } from '../kit/unlock.js'
 import { makeFun } from './fun.js'
 import { bedsFor, DOCK, LAYOUTS, goHome, TOP, makeProblem, newRound, setLayout, step } from './clean.js'
@@ -138,7 +139,7 @@ function tick(dt) {
   }
   if (nextAt && clock > nextAt) {
     if (++round < ROUNDS) return deal()
-    nextAt = 0; play('allClean'); bits.visible = !calm
+    nextAt = 0; turns.didMath(); play('allClean'); bits.visible = !calm
     for (const b of bitData) Object.assign(b, { x: (Math.random() - .5) * 13, y: 5 + Math.random() * 6, z: (Math.random() - .5) * 9, s: .9 + Math.random() * .8, r: Math.random() * 6 })
     game.robot.home = true; menu('All clean!', 'Thank you for helping!')
   }

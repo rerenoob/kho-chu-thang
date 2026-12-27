@@ -3,6 +3,7 @@ import { clearTable, DOG_FILES, makeDogs, SPEED } from '../kit/dogs.js'
 import { makeMotion } from '../kit/motion.js'
 import { $, calm, clamp, ease, lam, makeStage, paint, rnd, say, show, story as tellStory, THREE, V } from '../kit/stage.js'
 import { makeTimer } from '../kit/timer.js'
+import { turns } from '../kit/turns.js'
 import { DAY, FOOD, makeOrders, makeStory, makeSum, WHEN } from './lessons.js'
 import { makeSounds } from './sound.js'
 
@@ -109,7 +110,7 @@ const PARTS = {
   // ----- The blackboard: each dog holds up an answer -----
   learn: { view: 'learn',
     enter() { gather([V(LEARN - 2.9, 0, -1.3), V(LEARN, 0, -1.3), V(LEARN + 2.9, 0, -1.3)]); s.i = -1; s.good = { sum: 0, story: 0 }; this.next() },
-    next() { s.i++; if (s.i > 3) { for (const d of dogs) d.yay = true; play('won'); stage.party(LEARN); return finish(2.4) } s.q = s.i % 2 ? makeStory(Math.min(2, level.story)) : makeSum(level.sum); s.off = [false, false, false]; s.ok = false; play('chalk'); this.show(); ui() },
+    next() { s.i++; if (s.i > 3) { turns.didMath(); for (const d of dogs) d.yay = true; play('won'); stage.party(LEARN); return finish(2.4) } s.q = s.i % 2 ? makeStory(Math.min(2, level.story)) : makeSum(level.sum); s.off = [false, false, false]; s.ok = false; play('chalk'); this.show(); ui() },
     show() { const q = s.q; board.draw(JSON.stringify([q, s.ok, s.off]), (x, w, h) => { if (q.kind === 'sum') { const help = s.off.some(o => o) && q.op !== '×', y = help ? 150 : h / 2; chalk(x, `${q.text} = ${s.ok ? q.answer : '?'}`, w / 2, y, help ? 150 : 210, w - 100)
           if (help) { const total = q.op === '+' ? q.answer : q.a, rows = Math.ceil(total / 10), r = rows > 5 ? 10 : rows > 3 ? 13 : rows > 2 ? 18 : 24, gx = r * 3.1, cols = rows > 5 ? 2 : 1, wide = 10 * gx + 24; for (let i = 0; i < total; i++) { const t = Math.floor(i / 10), c = cols > 1 ? Math.floor(t / 5) : 0, a = w / 2 - (cols * wide + (cols - 1) * 60) / 2 + c * (wide + 60) + (i % 10) * gx + (i % 10 > 4 ? r * 1.4 : 0) + r, b = 262 + r + (t % 5) * r * 3.1; x.beginPath(); x.arc(a, b, r, 0, 7); const second = q.op === '+' ? i >= q.a : i >= q.answer; if (q.op === '−' && second) { x.strokeStyle = '#f7a6b5'; x.lineWidth = 4; x.stroke() } else { x.fillStyle = second ? '#ffe08a' : '#a8e6cf'; x.fill() } } } }
         else { q.lines.forEach((l, i) => chalk(x, l, w / 2, 70 + i * 92 + (q.lines.length < 3 ? 40 : 0), 74, w - 90)); chalk(x, q.ask, w / 2, h - 95, 88, w - 90, '#ffe08a') } })

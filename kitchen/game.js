@@ -5,6 +5,7 @@ import { clearTable, DOG_FILES, makeDogs } from '../kit/dogs.js'
 import { makeMotion } from '../kit/motion.js'
 import { $, calm, clamp, ease, lam, makeStage, rnd, say, show, story as tellStory, THREE, V } from '../kit/stage.js'
 import { makeTimer } from '../kit/timer.js'
+import { turns } from '../kit/turns.js'
 import { makeSounds } from './sound.js'
 
 const SINK = -10, PREP = -4.5, STOVE = 1.2, TABLE = 7.4                    // the four places along the counter, as in blender/kitchen.py. The counter top is y = 0
@@ -41,21 +42,24 @@ function clearAll() {
   heat = waterY = waterWant = boil = cooked = whirl = value = left = sizzle = 0; eggsIn = mixed = spread = 0; noodleLeft = 1; floaters = []; paused = false; wet = null; s = {}; dabMesh.count = 0; stage.tidy(); audio.hush(); for (const d of dogs) { d.eat = 0; d.full = false }
 }
 function begin(name) {
+  showMode()
   clearAll(); dish = name; photos = []; recipe = mode === 'math' ? { ...makeRecipe(name, level), heat: 3 + Math.floor(Math.random() * 7) } : null; document.body.classList.add('play'); wake(); play('start')
   si = -1; next()
 }
-function next() { si++; if (si >= D().steps.length) return won(); step = D().steps[si]; s = { n: 0 }; over = 0; hold = null; S[step].enter?.(); ui() }
+function next() { si++; if (si === 1 && !recipe) turns.useFree(); if (si >= D().steps.length) return won(); step = D().steps[si]; s = { n: 0 }; over = 0; hold = null; S[step].enter?.(); ui() }
 /** This step is done. Keeps a picture if this one belongs in the story */
 function finish(wait = .9) { if (over) return; over = wait; if (D().photo[step]) snap = { at: Math.max(.05, wait - .35), text: D().photo[step] }; ui() }
-function menu(title, line) { step = null; dish = null; document.body.classList.remove('play'); $('title').textContent = title; $('line').textContent = line; audio.hush() }
+function menu(title, line) { step = null; dish = null; document.body.classList.remove('play'); $('title').textContent = title; $('line').textContent = line; audio.hush(); showMode() }
 function won() {
+  if (recipe) turns.didMath()
   step = 'won'; wonAt = clock; play('won'); stage.party(TABLE); ui()
 }
 const story = () => tellStory(photos.map((p, i) => ({ ...p, when: ['First', 'Then', 'Next', 'Last'][i] })))
 $('stop').onclick = () => { play('off'); clearAll(); photos = []; story(); menu("Khaan's Kitchen", 'What shall we cook?') }
 for (const b of document.querySelectorAll('#pick button')) b.onclick = () => begin(b.dataset.dish)
-const showMode = () => { for (const b of document.querySelectorAll('#mode button')) b.setAttribute('aria-pressed', b.dataset.mode === mode) }; showMode()
-for (const b of document.querySelectorAll('#mode button')) b.onclick = () => { mode = b.dataset.mode; showMode(); try { localStorage.setItem('kitchen-mode', mode) } catch {} wake(); play('click', 1, 5) }
+/** Just cook rests after one free meal, until a recipe (or math in another game) is finished */
+function showMode() { if (!turns.free) mode = 'math'; for (const b of document.querySelectorAll('#mode button')) { b.setAttribute('aria-pressed', b.dataset.mode === mode); b.setAttribute('aria-disabled', b.dataset.mode === 'just' && !turns.free) } } turns.watch(showMode)
+for (const b of document.querySelectorAll('#mode button')) b.onclick = () => { if (b.dataset.mode === 'just' && !turns.free) { wake(); play('notYet'); $('line').textContent = 'First a recipe, then just cook'; return } mode = b.dataset.mode; showMode(); try { localStorage.setItem('kitchen-mode', mode) } catch {} wake(); play('click', 1, 5) }
 
 /** Steps where he decides when the number is right */
 function check(k, word) { const q = math(k); if (!q || s.n === q.count) { if (q) level[k === 'crack' || k === 'deal' ? 'each' : k]++; play('ready'); return finish(.7) } play('notYet'); s.help = true; ui(); say(word || gap(s.n, q.count)) }

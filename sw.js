@@ -44,7 +44,7 @@ const FILES = {
  "robot/unlock.js": "0b7f9ee98ff578a87faa183ef919ebf51a5fcc58ab3e23cfb0ea819dfb8b6bef",
  "robot.jpg": "274fcf15e480df539412049c1dd0470585ac88293de6e0bf0a56d26a0d5fcf11",
  "school/clicks.js": "92d103f18df81df6c87817a572d8ed1cde87da346aaf7502d8ef089b947a0d12",
- "school/game.js": "285de9aba9e5d17b98039a33faf4337da1329e5d574791b4b17e6a3bbd48f0f8",
+ "school/game.js": "53759f06b17e7176c2a3351db622118eed5ef26cae2dc1dcb1eaba831fce84d7",
  "school/": "9227f077ca1838401c110dd1e00717941c557ee97d29745e0d3f546aa40e0b7d",
  "school/lessons.js": "68db3863bfeef01782fda5ab4b3229caad225a6dcdd1420f9e9a61bc4b3cbfd6",
  "school/moves.js": "c03d933b11fff738e2b1bd67e51b7a01d3816727f319eae3de5a549e54d36f92",
@@ -58,7 +58,7 @@ const FILES = {
  "vendor/utils/BufferGeometryUtils.js": "fd5a27dce7880979e264b79395d35f123a86835a9ef5b90dc5b4db697abc40c6",
  "vendor/utils/SkeletonUtils.js": "b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f"
 } // path: sha256 of its contents
-const CACHE = 'games-459578a90715'
+const CACHE = 'games-a54f2f89ab59'
 const at = path => new URL(path, registration.scope).href
 const hex = buffer => [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, '0')).join('')
 const good = async (response, hash) => response?.ok && hex(await crypto.subtle.digest('SHA-256', await response.clone().arrayBuffer())) === hash

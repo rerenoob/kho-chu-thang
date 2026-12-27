@@ -1,15 +1,15 @@
 import * as THREE from 'three'
-import { GLTFLoader } from '../vendor/loaders/GLTFLoader.js'
-import { makeMoves } from './moves.js'
+import { GLTFLoader } from '../kit/three/loaders/GLTFLoader.js'
+import { makeAudio } from '../kit/audio.js'
+import { makeMoves } from '../kit/moves.js'
+import { $, calm, ease, say, V } from '../kit/stage.js'
 import { makeNet, middle, place, resting, SCALE, skin, tumbleCloth } from './cloth.js'
 import { makeFluff } from './fluff.js'
 import { makeSounds } from './sound.js'
 import { makeSuds } from './suds.js'
-import { onTap, unlock } from './unlock.js'
 import { clockTime, dryer, dryPlan, gap, machine, makePuzzle, MAX, plan, R, stageAt, tumble } from './wash.js'
 
-const $ = id => document.getElementById(id), V = (x, y, z) => new THREE.Vector3(x, y, z), { clamp } = THREE.MathUtils
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, ease = t => t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2
+const { clamp } = THREE.MathUtils
 const FRONT = 1.5, HOLE = V(0, 3.05, FRONT - 1.1), DIAL = V(-.28, 5.55, FRONT), LINE = 7.9
 const DX = 4.6, CLOCK = V(DX + .5, 7.75, -1.9)              // the dryer is a second machine, this far to the right of the washer; the clock hangs above it
 const COLORS = { Fill: 0x3f9fd8, Wash: 0x2fb39f, Rinse: 0x8a78e0, Spin: 0xff9636, Warm: 0xf2a63b, Dry: 0xee6148, Cool: 0x4fa8e0 }
@@ -89,15 +89,7 @@ const bitData = Array.from({ length: 70 }, (_, i) => (bits.setColorAt(i, new THR
 const pour = new THREE.Mesh(new THREE.CylinderGeometry(.05, .035, 1, 12), new THREE.MeshLambertMaterial({ color: 0x4aa8e0 })); pour.visible = false; scene.add(pour)
 
 // ---------- Sound ----------
-let audio, sounds, soundOn = true
-try { soundOn = localStorage.getItem('laundry-sound') !== 'off' } catch {}
-const showSound = () => $('sound').setAttribute('aria-pressed', soundOn); showSound()
-function wake() { try { if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); sounds = makeSounds(audio) } if (audio.state !== 'running') audio.resume(); unlock(soundOn) } catch {} }
-onTap(() => { if (soundOn && (phase !== 'menu' || audio)) wake() })
-let heard = {}                                              // how often each sound was asked for (for tests)
-const play = (name, ...a) => { heard[name] = (heard[name] || 0) + 1; if (soundOn && sounds) sounds[name](...a) }
-$('sound').onclick = () => { soundOn = !soundOn; showSound(); try { localStorage.setItem('laundry-sound', soundOn ? 'on' : 'off') } catch {} if (soundOn) { wake(); play('click', 1, 5) } else { sounds?.machine(null); unlock(false) } }
-document.addEventListener('visibilitychange', () => { if (audio) document.hidden ? audio.suspend() : audio.resume() })
+const audio = makeAudio('laundry-sound', makeSounds, () => phase !== 'menu'), { play, wake, heard } = audio
 
 // ---------- Clothes ----------
 const WEAR = [['Shirt', [0xff8a6b, 0x5aa9e6, 0x9ad17b]], ['Tee', [0x3aa0a0, 0x6c7fc4, 0xe8738f]], ['Pants', [0x5b78b8, 0x7f9a5c, 0xc08a5a]], ['Sock', [0xf2b441, 0xe85d88, 0x5bbfa8]], ['Towel', [0x8fd0e8, 0xf7c66b, 0xc6a5e8]], ['Bandana', [0xe5484d, 0x3f7fd0, 0xf08a3c]]]
@@ -157,11 +149,10 @@ function begin(k) {
 const dropBalls = () => { for (const b of balls) unit2.remove(b.mesh); balls = [] }
 function toDryer() { dogThere = true; doorWant2 = 1; play('doorOpen'); go('move') }
 function startDryer() { doorWant = doorWant2 = 0; play('doorShut'); inDry = true; puzzle = dryPuzzle; value = raw = 0; solved = false; chips = []; stages = []; stage = -1; speed = 1; go('set') }
-function menu(title, line) { phase = 'menu'; dogThere = false; stages = []; sounds?.machine(null); held = null; document.body.classList.remove('play'); $('title').textContent = title; $('line').textContent = line }
+function menu(title, line) { phase = 'menu'; dogThere = false; stages = []; audio.sounds?.machine(null); held = null; document.body.classList.remove('play'); $('title').textContent = title; $('line').textContent = line }
 for (const b of document.querySelectorAll('#pick button')) b.onclick = () => begin(b.dataset.kind)
 $('stop').onclick = () => { play('off'); doorWant = doorWant2 = 0; air = { turn: 0, heat: 0, wet: 0 }; dropBalls(); fluff.reset(); inDry = help = false; bits.visible = false; value = 0; left = 0; now = { water: 0, suds: 0, turn: 0, flow: 0, dirt: 0 }; for (const c of clothes) if (c.at !== 'line' && c.at !== 'stack') { scene.remove(c.mesh, ...c.pegs); c.at = 'gone' } clothes = clothes.filter(c => c.at !== 'gone'); menu('Laundry Day', "Let's run the washing machine!") }
 
-function say(t) { if ($('say').textContent !== t) $('say').textContent = t }
 function ui() {                                             // rebuilt only when something changed, so buttons never move under a finger
   const sum = $('sum'), tools = $('tools'); let html = '', buttons = ''
   if (phase === 'set' && puzzle?.kind === 'build') {
@@ -303,7 +294,7 @@ function tick(dt) {
   if (phase === 'lint') { if (fluff.justClean) { play('ready'); ui() } if (fluff.justBinned) { play('poof'); play('slide', false); since = 0 } if (fluff.binned && since > .7) go('open') }
   turn += now.turn * dt
   const inside = clothes.filter(c => c.at === 'drum' && !c.dx); if (inside.length) { const hit = tumbleCloth(inside.map(c => c.net), dt, { omega: now.turn, water: now.water, turn }); if (hit > 1.2 && clock > flopAt && phase === 'wash' && Math.abs(now.turn) < 8) { flopAt = clock + .16; play('flop', Math.min(1, .3 + hit / 8), now.water > .2) } }
-  if (soundOn && sounds) sounds.machine(phase === 'wash' && !paused || Math.max(Math.abs(now.turn), air.turn) > .3 && playing() ? { turn: now.turn || air.turn, flow: now.flow, warm: air.heat } : null)
+  if (audio.ready) audio.sounds.machine(phase === 'wash' && !paused || Math.max(Math.abs(now.turn), air.turn) > .3 && playing() ? { turn: now.turn || air.turn, flow: now.flow, warm: air.heat } : null)
   if (phase === 'hang' && clothes.every(c => c.at === 'line') || phase === 'fold' && clothes.every(c => c.at === 'stack')) { play('allClean'); wonAt = clock; bits.visible = !calm; for (const b of bitData) Object.assign(b, { x: (inDry ? DX : 0) + (Math.random() - .5) * 11, y: 7 + Math.random() * 6, z: 1 + Math.random() * 3, s: .9 + Math.random() * .8, r: Math.random() * 6 }); go('won') }
   if (phase === 'won' && since > 4.5) { doorWant = doorWant2 = 0; inDry = false; value = 0; menu('All clean!', 'Another load?') }
 }
@@ -400,7 +391,7 @@ addEventListener('resize', size); size()
 let last = 0
 const frame = t => { const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; tick(dt); draw(dt || .001) }
 const load = url => new Promise((ok, no) => new GLTFLoader().load(url, ok, undefined, no))
-Promise.all(['laundry', 'khaan'].map(n => load(n === 'khaan' ? '../robot/khaan.glb' : `./${n}.glb`))).then(([g, k]) => {
+Promise.all(['./laundry.glb', '../kit/dogs/khaan.glb'].map(load)).then(([g, k]) => {
   const get = n => g.scene.getObjectByName(n)
   g.scene.traverse(o => { if (o.isMesh) { o.material = paint; o.castShadow = o.receiveShadow = true } })
   for (const [n] of WEAR) models[n] = get(n)
@@ -417,5 +408,5 @@ Promise.all(['laundry', 'khaan'].map(n => load(n === 'khaan' ? '../robot/khaan.g
 }).catch(e => { console.error(e); $('line').textContent = 'Could not load. Please reload the page.' })
 
 // For tests: read the state, skip ahead, or ask where things are on screen
-window.laundry = { get playing() { return playing() }, get phase() { return phase }, get value() { return value }, get left() { return left }, set left(v) { left = v }, get stage() { return stages[stage]?.name }, get puzzle() { return puzzle }, get clothes() { return clothes }, get chips() { return chips }, get now() { return now }, get audio() { return audio?.state }, get move() { return moves?.now }, get dryer() { return { inDry, air, balls, time: clockTime(clockMin), lintK, fluff } }, get bubbles() { return suds.free }, heard, level, camera, info: renderer.info,
+window.laundry = { get playing() { return playing() }, get phase() { return phase }, get value() { return value }, get left() { return left }, set left(v) { left = v }, get stage() { return stages[stage]?.name }, get puzzle() { return puzzle }, get clothes() { return clothes }, get chips() { return chips }, get now() { return now }, get audio() { return audio.ready }, get move() { return moves?.now }, get dryer() { return { inDry, air, balls, time: clockTime(clockMin), lintK, fluff } }, get bubbles() { return suds.free }, heard, level, camera, info: renderer.info,
   where: { door: () => onScreen(doorAt), door2: () => onScreen(at(doorAt, true)), lint: (x = 0, y = .13) => onScreen(V(DX - 1.2 + x, 6.3 + lintK * 1.45 + y, .66)), dial: () => ({ ...onScreen(at(DIAL).setZ(FRONT + .25)), r: onScreen(at(DIAL).add(V(.4, 0, .25))).x - onScreen(at(DIAL).setZ(FRONT + .25)).x }), start: () => onScreen(at(V(1.62, 5.55, FRONT + .15))), drawer: () => onScreen(V(-1.5, 5.55, FRONT + .1)), dog: () => onScreen(khaan.position.clone().add(V(0, .9 * spots.dogSize, 0))), cloth: i => onScreen(clothes[i].mesh.position) } }

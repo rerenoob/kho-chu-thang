@@ -1,8 +1,8 @@
 import * as THREE from 'three'
-import { GLTFLoader } from '../vendor/loaders/GLTFLoader.js'
-import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js'
-import { onTap, unlock } from './unlock.js'
-import { makeMoves } from './moves.js'
+import { GLTFLoader } from '../kit/three/loaders/GLTFLoader.js'
+import { mergeGeometries } from '../kit/three/utils/BufferGeometryUtils.js'
+import { onTap, unlock } from '../kit/unlock.js'
+import { makeMoves } from '../kit/moves.js'
 import { ARENA, BASKET, newGame, step } from './herd.js'
 
 const $ = id => document.getElementById(id)
@@ -248,7 +248,7 @@ addEventListener('resize', size); size()
 
 let last = 0
 function frame(now) { const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; tick(dt); draw(dt) }
-new GLTFLoader().load('./khaan.glb', g => {
+new GLTFLoader().load('../kit/dogs/khaan.glb', g => {
   khaan = g.scene; khaan.scale.setScalar(.62)
   khaan.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false } })
   scene.add(khaan)

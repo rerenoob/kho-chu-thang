@@ -1,20 +1,7 @@
 // Every sound of the washing machine, made here (no recordings).
 // The dial's click skips the limiter, so its sharp edge stays sharp. Everything else goes through one volume and a limiter.
 
-/** One dial click: a hard snap, a bright ring that is gone in a few thousandths of a second, and a tiny second "tk" as the catch drops in.
-    big = every fifth minute, with more body. */
-export function clickWave(rate, big, seed = 1) {
-  const d = new Float32Array(Math.ceil(rate * .06)); let s = seed * 7919, last = 0
-  const noise = () => ((s = (s * 16807) % 2147483647) / 1073741823.5) - 1
-  const hit = (at, vol, k) => { for (let i = Math.floor(at * rate), n = 0; i < d.length; i++, n++) { const t = n / rate, w = noise(), snap = (w - last) * .5; last = w
-    d[i] += vol * (snap * 1.5 * Math.exp(-t / .0007) + .75 * Math.sin(2 * Math.PI * 3300 * k * t) * Math.exp(-t / .0028) + .45 * Math.sin(2 * Math.PI * 5200 * k * t) * Math.exp(-t / .0014)
-      + (big ? .8 : .28) * Math.sin(2 * Math.PI * (big ? 1050 : 1500) * k * t) * Math.exp(-t / (big ? .009 : .0045))) } }
-  hit(0, 1, 1 + (seed % 5 - 2) * .012); hit(.0055, .32, 1.18)
-  const top = d.reduce((m, v) => Math.max(m, Math.abs(v)), 0), end = d.length * .8
-  for (let i = 0; i < d.length; i++) d[i] *= (big ? .95 : .72) / top * (i > end ? (d.length - i) / (d.length - end) : 1)
-  return d
-}
-
+import { clickWave } from '../kit/tones.js'
 export function makeSounds(ctx, out = ctx.destination) {
   const master = ctx.createGain(), limit = ctx.createDynamicsCompressor(), dry = ctx.createGain()
   Object.assign(limit.threshold, { value: -10 }); limit.ratio.value = 12; limit.attack.value = .003; limit.release.value = .15
@@ -52,6 +39,7 @@ export function makeSounds(ctx, out = ctx.destination) {
     m = { gain, hum, humG, whine, whineG, airF, airG, waterF, waterG, wob, swing, parts }
   }
   return {
+    hush() { this.machine(null) },
     /** n clicks for a dial that moved n minutes; to = the minute it reached; quicker turns pack the clicks closer, but never blur them */
     click(n = 1, to = 1, up = true, vol = 1) {
       const count = Math.min(n, 6), t = ctx.currentTime + .001

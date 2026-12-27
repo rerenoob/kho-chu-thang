@@ -1,7 +1,7 @@
 import * as THREE from 'three'
-import { GLTFLoader } from '../vendor/loaders/GLTFLoader.js'
+import { GLTFLoader } from '../kit/three/loaders/GLTFLoader.js'
 import { makeSounds } from './sound.js'
-import { onTap, unlock } from './unlock.js'
+import { onTap, unlock } from '../kit/unlock.js'
 import { makeFun } from './fun.js'
 import { bedsFor, DOCK, LAYOUTS, goHome, TOP, makeProblem, newRound, setLayout, step } from './clean.js'
 
@@ -221,7 +221,7 @@ addEventListener('resize', size); size()
 let last = 0
 const frame = now => { const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; tick(dt); draw(dt) }
 const load = url => new Promise((ok, no) => new GLTFLoader().load(url, ok, undefined, no))
-Promise.all(['room', 'khaan', 'alii', 'pisa'].map(n => load(`./${n}.glb`))).then(([g, ...dogs]) => {
+Promise.all(['./room.glb', ...['khaan', 'alii', 'pisa'].map(n => `../kit/dogs/${n}.glb`)].map(load)).then(([g, ...dogs]) => {
   const get = n => g.scene.getObjectByName(n)
   g.scene.traverse(o => { if (o.isMesh) { o.material = paint; o.castShadow = o.receiveShadow = true } })
   robot = get('Robot'); brushes = [get('BrushL'), get('BrushR')]; bunnyGeo = get('Bunny').geometry

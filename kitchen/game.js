@@ -5,6 +5,7 @@ import { clearTable, DOG_FILES, makeDogs } from '../kit/dogs.js'
 import { makeMotion } from '../kit/motion.js'
 import { $, calm, clamp, ease, lam, makeStage, rnd, say, show, story as tellStory, THREE, V } from '../kit/stage.js'
 import { makeTimer } from '../kit/timer.js'
+import { progress } from '../kit/progress.js'
 import { turns } from '../kit/turns.js'
 import { makeSounds } from './sound.js'
 
@@ -30,7 +31,7 @@ const audio = makeAudio('kitchen-sound', makeSounds, () => step), { play, wake, 
 // ---------- The meal ----------
 let dish = null, recipe = null, si = -1, step = null, s = {}, clock = 0, over = 0, heat = 0, knobTurn = 0, waterY = 0, waterWant = 0, boil = 0, cooked = 0, whirl = 0, wet = null, value = 0, left = 0, paused = false, tapTurn = 0, switchK = 0, bumps = 0, snap = null, photos = [], wonAt = 0, sizzle = 0
 let mode = 'just'; try { mode = localStorage.getItem('kitchen-mode') === 'math' ? 'math' : 'just' } catch {}
-const level = { fill: 0, each: 0, chop: 0, timer: 0 }                   // rises after each solved step; forgotten when the page closes
+const level = { fill: 0, each: 0, chop: 0, timer: 0 }, track = progress('kitchen', level)                   // rises after each solved step; kept for this sitting (kit/progress.js)
 const D = () => DISHES[dish], pan = () => dish === 'omelet', vessel = () => pan() ? T.Pan : T.Pot, math = k => recipe?.[k]
 const hide = (...n) => { for (const o of n) (typeof o === 'string' ? T[o] : o).visible = false }, put = (n, at, size = 1) => { const o = typeof n === 'string' ? T[n] : n; o.visible = true; o.position.copy(at); o.scale.setScalar(size); o.rotation.set(0, 0, 0); return o }
 let eggsIn = 0, mixed = 0, spread = 0, noodleLeft = 1, drained = null, floaters = []
@@ -51,7 +52,7 @@ function next() { si++; if (si === 1 && !recipe) turns.useFree(); if (si >= D().
 function finish(wait = .9) { if (over) return; over = wait; if (D().photo[step]) snap = { at: Math.max(.05, wait - .35), text: D().photo[step] }; ui() }
 function menu(title, line) { step = null; dish = null; document.body.classList.remove('play'); $('title').textContent = title; $('line').textContent = line; audio.hush(); showMode() }
 function won() {
-  if (recipe) turns.didMath()
+  track.finished(); if (recipe) turns.didMath()
   step = 'won'; wonAt = clock; play('won'); stage.party(TABLE); ui()
 }
 const story = () => tellStory(photos.map((p, i) => ({ ...p, when: ['First', 'Then', 'Next', 'Last'][i] })))
@@ -62,7 +63,7 @@ function showMode() { if (!turns.free) mode = 'math'; for (const b of document.q
 for (const b of document.querySelectorAll('#mode button')) b.onclick = () => { if (b.dataset.mode === 'just' && !turns.free) { wake(); play('notYet'); $('line').textContent = 'First a recipe, then just cook'; return } mode = b.dataset.mode; showMode(); try { localStorage.setItem('kitchen-mode', mode) } catch {} wake(); play('click', 1, 5) }
 
 /** Steps where he decides when the number is right */
-function check(k, word) { const q = math(k); if (!q || s.n === q.count) { if (q) level[k === 'crack' || k === 'deal' ? 'each' : k]++; play('ready'); return finish(.7) } play('notYet'); s.help = true; ui(); say(word || gap(s.n, q.count)) }
+function check(k, word) { const q = math(k); if (!q || s.n === q.count) { if (q) { level[k === 'crack' || k === 'deal' ? 'each' : k]++; track.solved(k === 'fill' ? 'parts' : 'times', !s.missed) } play('ready'); return finish(.7) } play('notYet'); s.help = s.missed = true; ui(); say(word || gap(s.n, q.count)) }
 const cupWord = () => math('fill').count > math('fill').den ? 'cups' : 'cup'
 const scoop = () => { const q = math('fill'); return cups(1, q.den) }
 
@@ -111,7 +112,7 @@ const S = {
     down(e) { if (s.mode === 'set') { const g = timer.grab(e, value); if (g?.what === 'start') { this.press(); return true } if (g) { hold = g; return true } } else if (near(e, FIRE.clone().setY(1), 1.7)) { hold = { what: 'stir' }; this.move(e); return true } return false },
     move(e) { if (hold.what === 'dial') dialTo(timer.turn(e, hold, value)); else if (hold.what === 'stir') stir(e) },
     up() { ui() },
-    press() { if (!value) { play('notYet'); return say('Turn the timer first') } const q = math('timer'); if (q && value !== q.count) { play('notYet'); s.help = true; ui(); return say(gap(value, q.count)) } if (q) level.timer++; s.mode = 'cook'; s.total = left = value; play('start'); ui() },
+    press() { if (!value) { play('notYet'); return say('Turn the timer first') } const q = math('timer'); if (q && value !== q.count) { play('notYet'); s.help = s.missed = true; ui(); return say(gap(value, q.count)) } if (q) { level.timer++; track.solved(q.done % 10 > q.all % 10 ? 'borrow' : 'minus', !s.missed) } s.mode = 'cook'; s.total = left = value; play('start'); ui() },
     do() { paused = !paused; play('put'); ui() },
     tick(dt) { if (s.mode !== 'cook' || paused || over) return; left = Math.max(0, left - dt); const v = Math.ceil(left - 1e-6); cooked = 1 - left / s.total; if (v !== value) { play('click', 1, v || 5, true, v % 5 ? .3 : .5); value = v; ui(); if (v > 0 && v <= 3) play('beep') } if (!left) { cooked = 1; play('ring'); finish(1.7) } } },
   // ----- Spaghetti: pour off the water -----

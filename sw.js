@@ -1,11 +1,11 @@
 // Written by game-kit/publish.py; don't edit in the site repo. Keeps the games on the device so they play offline.
 const FILES = {
- "dumplings/game.js": "a1cc84c13f0253416991e7f37f8df79fdf85820c3e9651f4866202bab5bea44e",
+ "dumplings/game.js": "cec5ffbfe26a3add4a6380f010c6bcc28f31ffa9a25eff698f65217a6eb76e88",
  "dumplings/herd.js": "4c46c55e01a4aaf29847f1ac61d71a91369d997cffa4bb435e0f7cb5ae181997",
  "dumplings/": "bfc89e62e069d575c9e5672e7bdd6e7822aa6742fe7f9dbcd221bdd5da5fec2b",
  "dumplings.jpg": "30d501b024c2750639a055b36154384dab6922d2352a43240128db2cea448291",
  "icon.png": "6e71694baecf8990fbea8181808ba5c66a26290997f662183cd30e7d7d82e8c0",
- "": "1e58966cbf332883eed3883f593fd6b09eb0045f0fc30303df08a14dd94eebce",
+ "": "25ae7fd67fa4ddb842e76222cce9b429fcf46b6cba271e808aa5b484468170fa",
  "kit/audio.js": "056b4233004f186ce41131a8fc53c563f719d70002430a10078606b0fd998545",
  "kit/dogs/alii.glb": "58c2645841fc3899f988d36b1bbc7b8fcd8502b93dbcbe924f76d91303837369",
  "kit/dogs/khaan.glb": "129a0d6eae5793edfbdca7b6d4f8d515c20d46c9fdcdb17dc72345c3ad70afeb",
@@ -14,6 +14,7 @@ const FILES = {
  "kit/kit.css": "8ed7a229463dd8a2f2dbd3f81c0100150a60bc66c0086a4f4ce2430179c4d42e",
  "kit/motion.js": "21ce96a33555c016c852f52ed693bb05df67a3b7e0e2dd9dc619ca6d8d44f0c9",
  "kit/moves.js": "6c8064eb8a8bb01e1e8dc80aed4055422e433e51f0dcb3a1f0cbcc9d3e808ac2",
+ "kit/progress.js": "7621f4597101ac8319c3329d264f61f3a99b11298591f9356b4e405a9956f385",
  "kit/sheet.js": "f0abfcdd2a0733b84246841c0c728855c41cfc06fd9621cae35e2a40f5fbee27",
  "kit/speak.js": "145e55d796863ad9eace6ac1ba11e91f6935f2b4948e3a797750c61763e0c27e",
  "kit/stage.js": "c6c6b2ea1f1dfab3e242efd649b2fe8ded89d8c6519d6767fc3c07b066735478",
@@ -29,14 +30,14 @@ const FILES = {
  "kit/unlock.js": "0b7f9ee98ff578a87faa183ef919ebf51a5fcc58ab3e23cfb0ea819dfb8b6bef",
  "kitchen/cook.js": "4afb8b815dca69532c85a6847e5961f79a5467114db9d1d5a5eb6c4c643a6378",
  "kitchen/food.js": "91e011a74dfd7213c08157c9d1d20840d3f81b8fd62e15ebd2b62a0658acab19",
- "kitchen/game.js": "4d44838a0490ad25b41033ba8f9083ff70f438935a988724196e67efedb4aa74",
+ "kitchen/game.js": "ccc16540dc800ca96dbd98f529d251bbcc56ea4cf1cc28a9ef8355f5894b2452",
  "kitchen/": "4ccb040c8dc069108e338f12b5d3a35f7f21aad40e2fb80edaec80211682dc0c",
  "kitchen/kitchen.glb": "ada4eacfc081ca2f1e43bebcd6cf7afc04a27318e8c1e84f69164f06849dd591",
  "kitchen/sound.js": "c5a63ba966b5e5922abaa0861f9af441eba12dcb3223d9af74b06553de0594e8",
  "kitchen.jpg": "239951bb4fb0a0d7c93a85ee01bc156c661171f46b00ff0503ca0c4be4ca4dcd",
  "laundry/cloth.js": "9316274e8e88e47151daa3a7b15ad79705c684edf0f09249370d283466468a66",
  "laundry/fluff.js": "f28f8f7fe79393cac4c66a4bcb5eb7f6b8211219dbf6e5938e9e7816cdf6b178",
- "laundry/game.js": "a27abfc04a956671e83e6aace11d2e3e7b14e163d76bb23f213b980cc4bfbd74",
+ "laundry/game.js": "13ab6dcad46aabdd4892833109441444453820256306bff4afae87700c1af27a",
  "laundry/": "059f05f7a2cc1731010a1fe1ceb96ddc67095cea28011977866d693ff4c6abb1",
  "laundry/laundry.glb": "fedb8355d2125b10ea854481e1a6ea0fabb816f8422ab467426964f3bba5a82e",
  "laundry/sound.js": "9ceb65149529ca4760474f0cd0996628a9dca71ed4b5990120e77c3bbf713ca8",
@@ -47,25 +48,25 @@ const FILES = {
  "offline.js": "bed25ca44d43d1448195b40ba6cb64c5ab737be701f3d4c448b9eb5d371ecb6c",
  "robot/clean.js": "fa1876b1e2a2d123ad795cefeb778b2d78a8ab36cc226939e45533eb1308189c",
  "robot/fun.js": "51d5c591d1c2fab1bceca5623556ce25c98a2600aa9ba35f4b46ee00492eddda",
- "robot/game.js": "0837be4caaf56370b0baf3c16121057edb43feae21d11170c4bb676d59b1a451",
+ "robot/game.js": "f5d013193b53987a099d7fd1586acaaf424d348acd3b54ad59c5a0404ffdb10d",
  "robot/": "04bf94f0d1d0f062799d4ddfaeabb3ff84810e3ab133599304cb0407bc0b95e9",
  "robot/room.glb": "29a4a843b1381c58b339df56a35330712b55c365f2b414de046a89160c1dc87f",
  "robot/sound.js": "203e0a1fd170a401715f5b92d97b3ba7c6fbc6307dfb6c1461cf99f064d29f9c",
  "robot.jpg": "274fcf15e480df539412049c1dd0470585ac88293de6e0bf0a56d26a0d5fcf11",
- "school/game.js": "c916b9a05ded7d3beb23762aacef54e39cfe55f6c08c7afd91912acd5ef9eff6",
+ "school/game.js": "955e9b8b11134efbecb2545d9a37e55a8c34f6d53cb7fa2d7aa605b49993fc9c",
  "school/": "3345271e90aa635f155ab3b291e5a85cb31e57bc5778351b8ffee5a42b4763df",
  "school/lessons.js": "68db3863bfeef01782fda5ab4b3229caad225a6dcdd1420f9e9a61bc4b3cbfd6",
  "school/school.glb": "4cb6539b71e2ec0d79a6ed4b47d7b4d5cadd63abeccc48aa7a46640d63fbd745",
  "school/sound.js": "d84a21dd74ebd374e45e164d28cafeea161402b80fba41c1b3eb98ee209543c9",
  "school.jpg": "eb1c56fba311c195c042484d887010bc998ba6f78b671a3a11e9f9a2e60cb0f8",
- "vet/game.js": "91b73d79cc2c27b8979d1e34f865539a3a9cf7bda8280ba9ce75b3a6ba3a9d24",
+ "vet/game.js": "b94905dfa6bbdf31add5d2b31880095831e4c61a40d65858c1b058fdd5f18abe",
  "vet/": "64746da8c95e722fabdc6ab629caea42e07c87ad2b62f6f5ad429f685022c983",
  "vet/sound.js": "6050367d4b8c120e7b0d32381501538b5f7df7f3b7e66487108508c1680bbe81",
  "vet/vet.glb": "c0afabe8c6030cd5ca3c973d649478353cf8054141467bb010922cb14e449a60",
  "vet/visit.js": "f6b4d286aecfff5edf5a766b4d60507a132120735c4c1f02ca0a1ff9f5683687",
  "vet.jpg": "953966775ea8e87c663283d484e329173b74dafd5993b9296c913fa03e6e3f7f"
 } // path: sha256 of its contents
-const CACHE = 'games-7c3b1168fbf8'
+const CACHE = 'games-19521b3a9869'
 const at = path => new URL(path, registration.scope).href
 const hex = buffer => [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, '0')).join('')
 const good = async (response, hash) => response?.ok && hex(await crypto.subtle.digest('SHA-256', await response.clone().arrayBuffer())) === hash

@@ -6,6 +6,7 @@ import { makeMotion } from '../kit/motion.js'
 import { fitText, round, sheets } from '../kit/sheet.js'
 import { readAloud } from '../kit/speak.js'
 import { $, calm, clamp, lam, makeStage, rnd, say, show, story as tellStory, THREE, V } from '../kit/stage.js'
+import { progress } from '../kit/progress.js'
 import { turns } from '../kit/turns.js'
 import { makeSounds } from './sound.js'
 import { gap, makeVisit, MAX, SPOTS, STEPS } from './visit.js'
@@ -36,7 +37,7 @@ function turnOf(pounds) { return (pounds / MAX - .5) * Math.PI * 1.62 }
 let part = null, P1 = null, s = {}, si = -1, clock = 0, over = 0, hold = null, pet = null, visit = null, math = false, snap = null, photos = [], loose = [], lastSpot = null, bumps = 0
 let needle = 0, spin = 0, weigh = 0, rolled = 0, carWas = 0, speed = 0, drip = null, bit = null
 let mode = 'just'; try { mode = localStorage.getItem('vet-mode') === 'math' ? 'math' : 'just' } catch {}
-const level = { weight: 0, note: 0, pills: 0 }, seen = new Set()        // harder after each one solved; forgotten when the page closes
+const level = { weight: 0, note: 0, pills: 0 }, track = progress('vet', level), seen = new Set()        // harder after each one solved; kept for this sitting (kit/progress.js)
 const add = (o, at, size = 1) => { scene.add(o); loose.push(o); o.position.copy(at); o.scale.setScalar(size); o.visible = true; return o }, copy = (n, at, size) => add(T[n].clone(), at, size)
 const TOOLS = ['Listen', 'Syringe', 'Plunger', 'Tweezers', 'Roll', 'Brush', 'Drops', 'Dish', 'Lid'], hide = (...n) => { for (const k of n) T[k].visible = false }
 const fetchTool = (n, to, dx = 6) => { const o = T[n]; o.rotation.set(0, 0, 0); o.scale.setScalar(1); o.position.set(to.x + dx, to.y + 1, to.z); carry(o, to, { dur: .7, arc: .4 }) }
@@ -93,7 +94,7 @@ const PARTS = {
     help: () => s.help && s.mode === 'ask' ? dots(visit.weight.now, visit.weight.count) : '', tools: () => s.mode === 'ask' ? [['-1', '−1', !s.n], ['1', '+1', s.n > 39], ['10', '+10', s.n > 30], ['done', 'Done', !s.n]] : s.mode === 'done' ? [['next', 'All set']] : [],
     todo: () => s.mode === 'hop' ? [pet.root.position.clone().add(V(0, 1.1, 0)), .85] : null,
     tap(e) { const d = pet; if (!petAt(e)) return; if (s.mode === 'hop') { s.mode = 'wait'; play('bark', d.voice); hop(d, V(SCALE - .15, .27, 0), SIDE, () => { d.pose = 'Idle'; weigh = visit.weight.now; spin = 14; play('spring') }) } else if (s.mode === 'done' || s.mode === 'ask') { spin += 9; play('spring', .7); trick(d, 'Wiggle') } ui() },
-    do(k) { const q = visit.weight; if (k === 'next') { play('ready'); finish(.5); this.off(); return } if (k === 'done') { if (s.n !== q.count) { s.help = true; play('notYet'); ui(); return say(gap(s.n, q.count)) } level.weight++; s.mode = 'done'; play('ready'); trick(pet, 'Wiggle'); over = 2.2; later(1.7, () => this.off()); return ui() } s.n = clamp(s.n + +k, 0, 40); play('click', 1, s.n); ui() },
+    do(k) { const q = visit.weight; if (k === 'next') { play('ready'); finish(.5); this.off(); return } if (k === 'done') { if (s.n !== q.count) { s.help = true; play('notYet'); ui(); return say(gap(s.n, q.count)) } level.weight++; track.solved(q.was % 10 > q.now % 10 ? 'borrow' : 'minus', !s.help); s.mode = 'done'; play('ready'); trick(pet, 'Wiggle'); over = 2.2; later(1.7, () => this.off()); return ui() } s.n = clamp(s.n + +k, 0, 40); play('click', 1, s.n); ui() },
     off() { weigh = 0 }, tick() { if (s.mode === 'wait' && weigh && Math.abs(needle - weigh) < .35 && Math.abs(spin) < .7) { needle = weigh; spin = 0; s.mode = math ? 'ask' : 'done'; play('ready'); ui() } } },
   // ----- What hurts? Find it and make it better -----
   sore: { view: 'table', photo: () => ({ ear: 'We put drops in the ear', front: 'We fixed the front paw', back: 'We fixed the back paw', tail: 'We fixed the tail' })[visit.note.spot],
@@ -106,7 +107,7 @@ const PARTS = {
       const spot = visit.note.spot, at = PLACE[spot]()
       if (s.mode === 'find') { const k = Object.keys(SPOTS).map(k => [k, PLACE[k]()]).map(([k, p]) => { const q = onScreen(p); return [k, Math.hypot(q.x - e.clientX, q.y - e.clientY), near(e, p, .52)] }).filter(k => k[2]).sort((a, b) => a[1] - b[1])[0]?.[0]; if (!k) return
         if (k !== spot) { s.miss = (s.miss || 0) + 1; s.show = s.miss > 1; play('notYet'); trick(pet, 'Tilt'); s.fine = SPOTS[k].say; return ui() }
-        readAloud(); if (math && !s.miss) level.note++; play('ready'); s.mode = 'tool'; T.Dish.visible = spot !== 'ear'; T.Dish.position.set(TABLE + 1.7, TOP + .02, .5); T.Dish.scale.setScalar(.55)
+        readAloud(); if (math) { if (!s.miss) level.note++; track.solved('read', !s.miss) } play('ready'); s.mode = 'tool'; T.Dish.visible = spot !== 'ear'; T.Dish.position.set(TABLE + 1.7, TOP + .02, .5); T.Dish.scale.setScalar(.55)
         if (spot === 'ear') { fetchTool('Drops', at.clone().add(V(0, .75, .1))); later(.8, () => { s.mode = 'drops'; ui() }) } else { bit = copy(spot === 'tail' ? 'Burr' : 'Thorn', at, spot === 'tail' ? 1 : .85); bit.rotation.z = spot === 'tail' ? 0 : -.5; fetchTool('Tweezers', at.clone().add(V(.04, .24, .12))); later(.8, () => { s.mode = 'pull'; s.at = at; ui() }) } }
       else if (s.mode === 'drops' && near(e, at, .7) && !drip) { drip = { t: 0, m: add(new THREE.Mesh(new THREE.SphereGeometry(.07, 14, 10), new THREE.MeshPhongMaterial({ color: 0x5fc3ee, shininess: 100 })), T.Drops.position) } } ui() },
     down(e) { if (!['pull', 'wrap', 'brush'].includes(s.mode) || motion.has(T.Tweezers, T.Roll, T.Brush) || !near(e, PLACE[visit.note.spot](), 1)) return false; hold = { what: s.mode, x: e.clientX, y: e.clientY, far: 0, moved: 0 }; return true },
@@ -143,7 +144,7 @@ const PARTS = {
     spot: i => BOTTLE.clone().add(V(i % 5 ? Math.cos(i * 1.57 + Math.floor(i / 5) * .8) * .3 : 0, .13 + Math.floor(i / 5) * .2, i % 5 ? Math.sin(i * 1.57 + Math.floor(i / 5) * .8) * .3 : 0)),
     tap(e) { if (!near(e, JAR.clone().add(V(0, .35, 0)), 1.05)) return; if (s.n > 23) return say('The bottle is full'); const i = s.n++, m = copy('Pill', JAR.clone().add(V(rnd(-.3, .3), .7, rnd(-.2, .2)))); m.rotation.y = i * 1.9; s.in.push(m); play('take'); carry(m, BOTTLE.clone().add(V(0, 1.5, 0)), { dur: .3, arc: .5, then: () => carry(m, this.spot(i), { dur: .2, arc: 0, then: () => { play('pill', i); play('count', i) } }) }); s.help = false; ui() },
     do(k) { if (k === 'less') { const m = s.in.pop(); if (!m) return; s.n--; play('take'); carry(m, BOTTLE.clone().add(V(0, 1.6, 0)), { dur: .22, arc: 0, then: () => carry(m, JAR.clone().add(V(0, .5, 0)), { dur: .3, arc: .4, then: () => { m.visible = false; play('pill', 1) } }) }); return ui() }
-      if (math && s.n !== visit.pills.count) { s.help = true; play('notYet'); ui(); return say(gap(s.n, visit.pills.count)) } if (math) level.pills++; carry(T.Lid, BOTTLE.clone().add(V(0, 1.24, 0)), { dur: .6, arc: .7, then: () => { play('lid'); play('bark', pet.voice); trick(pet, 'Wiggle') } }); later(1.1, () => play('ready')); finish(2.3) } },
+      if (math && s.n !== visit.pills.count) { s.help = s.missed = true; play('notYet'); ui(); return say(gap(s.n, visit.pills.count)) } if (math) { level.pills++; track.solved('times', !s.missed) } carry(T.Lid, BOTTLE.clone().add(V(0, 1.24, 0)), { dur: .6, arc: .7, then: () => { play('lid'); play('bark', pet.voice); trick(pet, 'Wiggle') } }); later(1.1, () => play('ready')); finish(2.3) } },
   // ----- Home again -----
   home: { get view() { return s.mode === 'go' ? 'ride' : s.mode === 'there' ? 'house' : 'vet' }, photo: () => 'We drove home, all better',
     enter() { s.mode = 'ready'; parkCar(PARK.vet, true); stand(pet, V(PARK.vet, 0, 0)); seat(pet); others().forEach((d, i) => stand(d, WAIT[i], .4)); later(.4, () => play('buckle')) },
@@ -167,7 +168,7 @@ function begin(name) { showMode(); wake(); play('start'); math = mode === 'math'
 /** Everything back in its place */
 function clear() { for (const o of loose) o.parent?.remove(o); loose = []; motion.clear(); drip = bit = null; hide(...TOOLS); tube.visible = false; heartPic.mesh.visible = false; weigh = needle = spin = 0; for (const d of dogs) { if (d.root.parent !== scene) { scene.attach(d.root); d.root.position.y = 0; d.root.scale.setScalar(d.size) } d.free = true; d.yay = d.eat = false; d.pose = ''; d.path = d.then = null; d.root.visible = true } stage.tidy(); audio.hush(); readAloud(); snap = null }
 function menu(title, line) { part = null; P1 = null; hold = null; over = 0; clear(); parkCar(PARK.home); dogs.forEach((d, i) => { if (d.root.position.distanceTo(MENU[i]) > 8 || d.root.position.y > .1) stand(d, MENU[i]); go(d, MENU[i]) }); document.body.classList.remove('play'); $('title').textContent = title; $('line').textContent = line; for (const b of document.querySelectorAll('#pick button')) b.classList.toggle('seen', seen.has(b.dataset.dog)); showMode(); ui() }
-function won() { if (math) turns.didMath(); seen.add(pet.name); tellStory(photos.map((p, i) => ({ ...p, when: ['First', 'Then', 'Next', 'Last'][i], text: p.text + '.' }))); menu('All better!', 'What did we do?') }
+function won() { track.finished(); if (math) turns.didMath(); seen.add(pet.name); tellStory(photos.map((p, i) => ({ ...p, when: ['First', 'Then', 'Next', 'Last'][i], text: p.text + '.' }))); menu('All better!', 'What did we do?') }
 $('stop').onclick = () => { play('off'); photos = []; tellStory([]); menu('Dog Vet', 'Who needs the vet?') }
 for (const b of document.querySelectorAll('#pick button')) b.onclick = () => begin(b.dataset.dog)
 /** Just visit rests after one free visit, until some math is finished here or in another game */

@@ -5,6 +5,7 @@ import { fitText, round, sheets } from '../kit/sheet.js'
 import { readAloud } from '../kit/speak.js'
 import { $, calm, clamp, ease, lam, makeStage, paint, rnd, say, show, story as tellStory, THREE, V } from '../kit/stage.js'
 import { makeTimer } from '../kit/timer.js'
+import { progress } from '../kit/progress.js'
 import { turns } from '../kit/turns.js'
 import { DAY, FOOD, makeOrders, makeStory, makeSum, WHEN } from './lessons.js'
 import { makeSounds } from './sound.js'
@@ -40,7 +41,7 @@ const dogAt = e => dogs.find(d => { const p = d.root.getWorldPosition(V(0, 0, 0)
 
 // ---------- The day ----------
 let part = null, S1 = null, s = {}, clock = 0, over = 0, hold = null, value = 0, left = 0, bumps = 0, snap = null, dusk = 0, duskWant = 0, bell = 0, stamping = null
-let done = new Set(), photos = {}; const level = { sum: 0, story: 0, lunch: 0 }      // harder after each good lesson; forgotten when the page closes
+let done = new Set(), photos = {}; const level = { sum: 0, story: 0, lunch: 0 }, track = progress('school', level)      // harder after each good lesson; kept for this sitting (kit/progress.js)
 let loose = []; const add = (o, at, size = 1) => { scene.add(o); loose.push(o); o.position.copy(at); o.scale.setScalar(size); o.visible = true; return o }
 const NEXT = () => DAY.find(p => !done.has(p.id))
 function ui() {
@@ -67,7 +68,7 @@ function tile(p, b) {
 }
 let bellFor = null
 function afterBell() {
-  if (bellFor === 'end') { play('won'); stage.party(STOP); $('title').textContent = 'What a day!'; $('line').textContent = 'What did we do today?'; $('day').replaceChildren(); $('again').hidden = false; story() }
+  if (bellFor === 'end') { track.finished(); play('won'); stage.party(STOP); $('title').textContent = 'What a day!'; $('line').textContent = 'What did we do today?'; $('day').replaceChildren(); $('again').hidden = false; story() }
   else if (bellFor) begin(bellFor); else schedule('Good job!', `Ring the bell for ${NEXT().name.toLowerCase().replace('go home', 'going home')}`)
 }
 const story = () => tellStory(DAY.filter(p => photos[p.id]).map((p, i) => ({ canvas: photos[p.id], when: WHEN[i], text: p.photo + '.' })))
@@ -111,7 +112,7 @@ const PARTS = {
     say: () => over ? 'Class is over. Good job!' : s.ok ? 'Yes!' : s.off.some(o => o) ? s.q.kind === 'sum' && s.q.op !== '×' ? 'Not that one. Count the dots' : 'Not that one. Look again' : s.q.kind === 'sum' ? 'Which dog has the answer?' : 'Read it. Which dog has the answer?', tools: () => window.speechSynthesis && audio.on && s.q?.kind === 'story' && !s.ok ? [['read', 'Read to me']] : [], todo: () => null,
     do() { readAloud([...s.q.lines, s.q.ask].join(' ')) },
     tap(e) { if (s.ok || over) return; const i = [0, 1, 2].findIndex(i => near(e, cards[i].mesh.position, .95) || near(e, V(LEARN + (i - 1) * 2.9, 1.7, -1.1), .95)); if (i < 0 || s.off[i]) return; const d = dogs[i]
-      if (i === s.q.right) { s.ok = true; const k = s.q.kind; if (!s.off.some(o => o)) level[k] += .5; play('ready'); play('chalk'); play('bark', d.voice); trick(d, 'Jump'); readAloud(); later(.4, () => { if (s.i === 1) keep() }); later(1.9, () => this.next()) } else { s.off[i] = true; play('notYet'); trick(d, 'Tilt') } this.show(); ui() } },
+      if (i === s.q.right) { s.ok = true; const k = s.q.kind; const first = !s.off.some(o => o); if (first) level[k] += .5; track.solved(k === 'story' ? 'read' : s.q.op === '+' ? 'plus' : s.q.op === '×' ? 'times' : s.q.b % 10 > s.q.a % 10 ? 'borrow' : 'minus', first); play('ready'); play('chalk'); play('bark', d.voice); trick(d, 'Jump'); readAloud(); later(.4, () => { if (s.i === 1) keep() }); later(1.9, () => this.next()) } else { s.off[i] = true; play('notYet'); trick(d, 'Tilt') } this.show(); ui() } },
   // ----- Lunch: fill the trays, eat, and vacuum the crumbs -----
   lunch: { view: 'lunch',
     enter() { gather([-2.4, 0, 2.4].map(x => V(LUNCH + x, 0, -1.75))); s.orders = makeOrders(level.lunch).map(o => ({ ...o, has: [0, 0, 0] })); s.d = 0; s.mode = 'serve'; s.food = [[], [], []]; s.trays = [0, 1, 2].map(i => add(T.Tray.clone(), V(LUNCH + (i - 1) * 2.4, .99, 0), 1.02)); FOOD.forEach((n, k) => { const at = V(LUNCH + (k - 1) * 2.25, 0, 2.7); add(T.Basket.clone(), at, 1.12); for (let i = 0; i < 5; i++) { const m = add(T[n].clone(), at.clone().add(V(Math.cos(i * 1.3) * .38 * (i > 0), .2 + (i ? .12 : .38), Math.sin(i * 1.3) * .34 * (i > 0))), 1.15); m.rotation.y = i * 2 } }); this.show() },

@@ -3,6 +3,7 @@ import { GLTFLoader } from '../kit/three/loaders/GLTFLoader.js'
 import { mergeGeometries } from '../kit/three/utils/BufferGeometryUtils.js'
 import { onTap, unlock } from '../kit/unlock.js'
 import { makeMoves } from '../kit/moves.js'
+import { progress } from '../kit/progress.js'
 import { ARENA, BASKET, newGame, step } from './herd.js'
 
 const $ = id => document.getElementById(id)
@@ -187,7 +188,7 @@ function start() { game = newGame(COUNT); playing = true; wonAt = 0; bits.visibl
 $('play').onclick = start
 function finish() {
   SCALE.filter((_, i) => i % 2).forEach((f, i) => note(f, .35, .07, .25 + i * .13))
-  wonAt = clock; bits.visible = !calm
+  wonAt = clock; bits.visible = !calm; progress('dumplings').finished()
   for (const b of bitData) Object.assign(b, { x: (Math.random() - .5) * 11, y: 6 + Math.random() * 7, z: BASKET.z + Math.random() * 9 - 2, s: .9 + Math.random() * .8, r: Math.random() * 6 })
   setTimeout(() => { if (!game.won) return; playing = false; $('title').textContent = 'All home!'; $('line').textContent = 'Good job, Khaan!'; $('play').textContent = 'Play again'; $('card').classList.remove('hidden') }, 4200)
 }

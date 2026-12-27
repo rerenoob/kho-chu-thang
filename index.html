@@ -21,6 +21,13 @@
   @media (max-height: 500px) { body { padding: 12px } main { gap: 10px; flex-wrap: nowrap } main a { width: 16% } a { padding: 9px 9px 12px; border-radius: 24px } img { aspect-ratio: 16 / 9; border-radius: 17px; margin-bottom: 8px } a span { font-size: 18px } }
   span { font-size: clamp(25px, 3.6vmin, 34px) }
   #offline { position: fixed; bottom: calc(6px + env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center; font-size: 15px; pointer-events: none }
+  main a { position: relative } .star { position: absolute; top: -14px; right: -10px; width: 62px; height: 62px; fill: #ffd257; stroke: #d98a00; stroke-width: 1.6; stroke-linejoin: round } a:not(.done) .star { display: none }
+  #grown { position: fixed; right: calc(10px + env(safe-area-inset-right)); bottom: calc(4px + env(safe-area-inset-bottom)); background: none; border: 0; font: inherit; font-size: 14px; color: #3f5560; padding: 8px 10px; z-index: 1 }
+  dialog { margin: auto; border: 0; border-radius: 26px; padding: 22px 26px; width: min(92vw, 460px); max-height: 88vh; overflow: auto; color: #23303a; font-weight: 600; font-size: 17px; line-height: 1.4 } dialog::backdrop { background: #23303a88 }
+  h2 { font-size: 23px } h3 { font-size: 17px; margin: 14px 0 4px } table { width: 100%; border-collapse: collapse } td { padding: 5px 0; border-top: 1px solid #dfe8e5; vertical-align: top } td + td { text-align: right; padding-left: 12px } dialog small { display: block; color: #52646c; margin-top: 12px; font-size: 14px }
+  dialog button { font: inherit; font-weight: 800; border: 0; border-radius: 18px; background: #0f7d70; color: #fff; padding: 11px 24px; margin-top: 14px }
+  @media (max-width: 700px) and (min-height: 501px) { body { flex-direction: column; gap: 14px } #offline, #grown { position: static } }
+  @media (max-height: 500px) { .star { width: 38px; height: 38px; top: -10px; right: -6px } }
 </style>
 </head>
 <body>
@@ -33,6 +40,21 @@
   <a href="./dumplings/"><img src="./dumplings.jpg" alt="" width="900" height="630"><span>Dumpling Roundup</span></a>
 </main>
 <p id="offline" role="status"></p>
+<button id="grown">For grown-ups</button>
+<dialog id="report" aria-labelledby="when"><h2 id="when" tabindex="-1" autofocus style="outline:0"></h2><div id="what"></div><small>Kept on this device only. It clears after 3 hours without play.</small><button id="close">Close</button></dialog>
 <script src="./offline.js"></script>
+<script type="module">
+  import { SKILLS, sitting } from './kit/progress.js'
+  const $ = id => document.getElementById(id), tiles = [...document.querySelectorAll('main a')], name = a => a.getAttribute('href').replace(/[./]/g, '')
+  for (const a of tiles) a.insertAdjacentHTML('beforeend', '<svg class="star" viewBox="0 0 24 24" role="img" aria-label="Finished"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.5 1.200 6.400L12 17.200l-5.700 3.200 1.200-6.400L2.800 9.500l6.400-.8z"/></svg>')
+  const stars = () => { const { done } = sitting(); for (const a of tiles) a.classList.toggle('done', !!done[name(a)]) }; stars(); addEventListener('pageshow', stars); addEventListener('storage', stars); document.addEventListener('visibilitychange', stars)
+  const table = rows => `<table>${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>`
+  $('grown').onclick = () => {
+    const s = sitting(), games = tiles.filter(a => s.done[name(a)]).map(a => [a.querySelector('span').textContent, s.done[name(a)] > 1 ? `finished ${s.done[name(a)]} times` : 'finished']), skills = Object.keys(SKILLS).filter(k => s.skills[k]).map(k => [SKILLS[k], `${s.skills[k][0]} solved, ${s.skills[k][1]} on the first try`])
+    $('when').textContent = games.length || skills.length ? `This sitting, since ${new Date(s.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'This sitting'
+    $('what').innerHTML = games.length || skills.length ? (skills.length ? '<h3>Practiced</h3>' + table(skills) : '') + (games.length ? '<h3>Games</h3>' + table(games) : '') : '<p>Nothing finished yet.</p>'; $('report').showModal()
+  }
+  $('close').onclick = () => $('report').close(); $('report').onclick = e => { if (e.target === $('report')) $('report').close() }
+</script>
 </body>
 </html>

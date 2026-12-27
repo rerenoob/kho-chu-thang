@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { GLTFLoader } from '../kit/three/loaders/GLTFLoader.js'
 import { makeSounds } from './sound.js'
+import { progress } from '../kit/progress.js'
 import { turns } from '../kit/turns.js'
 import { onTap, unlock } from '../kit/unlock.js'
 import { makeFun } from './fun.js'
@@ -87,7 +88,7 @@ function target() { if (!finger) return null; ray.setFromCamera(finger, camera);
 // ---------- Game ----------
 let emptying = null                                        // the bin on its way out after a right answer: { left, amount, wait }
 let game = null, playing = false, kind = 'mix', round = 0, clock = 0, aim = null, nextAt = 0, happy = -9, askedAt = -9
-const level = { add: 0, sub: 0 }                            // rises after a round with no misses; forgotten when the page closes
+const level = { add: 0, sub: 0 }, track = progress('robot', level)                            // rises after a round with no misses; kept for this sitting (kit/progress.js)
 const span = (cls, t) => `<span class="${cls}">${t}</span>`
 function board() {
   const p = game.problem, two = p.kind === 'add' ? 'b two' : 'b'
@@ -128,7 +129,7 @@ function tick(dt) {
     if (e.type === 'notyet') play('notYet')
     if (e.type === 'right') {
       happy = clock; play('right')
-      const k = game.problem.kind; if (!game.misses) level[k] = Math.min(TOP, level[k] + (round % 2 || kind === 'mix' ? 1 : 0))
+      const { kind: k, a, b } = game.problem; track.solved(k === 'add' ? 'plus' : b % 10 > a % 10 ? 'borrow' : 'minus', !game.misses); if (!game.misses) level[k] = Math.min(TOP, level[k] + (round % 2 || kind === 'mix' ? 1 : 0))
     }
     board()
   }
@@ -139,7 +140,7 @@ function tick(dt) {
   }
   if (nextAt && clock > nextAt) {
     if (++round < ROUNDS) return deal()
-    nextAt = 0; turns.didMath(); play('allClean'); bits.visible = !calm
+    nextAt = 0; turns.didMath(); track.finished(); play('allClean'); bits.visible = !calm
     for (const b of bitData) Object.assign(b, { x: (Math.random() - .5) * 13, y: 5 + Math.random() * 6, z: (Math.random() - .5) * 9, s: .9 + Math.random() * .8, r: Math.random() * 6 })
     game.robot.home = true; menu('All clean!', 'Thank you for helping!')
   }

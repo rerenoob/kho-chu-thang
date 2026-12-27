@@ -3,6 +3,7 @@ import { GLTFLoader } from '../kit/three/loaders/GLTFLoader.js'
 import { makeAudio } from '../kit/audio.js'
 import { makeMoves } from '../kit/moves.js'
 import { $, calm, ease, say, V } from '../kit/stage.js'
+import { progress } from '../kit/progress.js'
 import { turns } from '../kit/turns.js'
 import { makeNet, middle, place, resting, SCALE, skin, tumbleCloth } from './cloth.js'
 import { makeFluff } from './fluff.js'
@@ -137,10 +138,10 @@ const send = (c, at, to) => { c.at = 'fly'; c.next = at; c.from = c.mesh.positio
 let phase = 'menu', kind = 'just', clock = 0, puzzle = null, stages = [], left = 0, value = 0, raw = 0, shownDial = 0, chips = [], paused = false, speed = 1, extra = 0, stage = -1, soapT = 0, since = 0, solvedAt = 0
 let turn = 0, now = { water: 0, suds: 0, turn: 0, flow: 0, dirt: 0 }, doorOpen = 0, doorWant = 0, flopAt = 0, drawerK = 0, shake = 0, wonAt = 0, count = 0
 let inDry = false, dryPuzzle = null, dogThere = false, dogWalk = 1, air = { turn: 0, heat: 0, wet: 0 }, turn2 = 0, doorOpen2 = 0, doorWant2 = 0, shownDial2 = 0, startK2 = 0, lintK = 0, thudAt = 0, balls = []
-const level = { build: 0, plan: 0, until: 0 }                         // rises after each solved puzzle; forgotten when the page closes
+const level = { build: 0, plan: 0, until: 0 }, track = progress('laundry', level); let missed = false                         // rises after each solved puzzle; kept for this sitting (kit/progress.js)
 const total = () => chips.reduce((a, b) => a + b, 0), playing = () => phase !== 'menu'
 const at = (v, dry = inDry) => v.clone().add(V(dry ? DX : 0, 0, 0))                       // the same spot on the washer or the dryer
-function go(p) { if (p === 'soap' && kind === 'just') turns.useFree(); if (p === 'won' && kind === 'time') turns.didMath(); phase = p; since = 0; ui() }
+function go(p) { if (p === 'soap' && kind === 'just') turns.useFree(); if (p === 'set') missed = false; if (p === 'won') { track.finished(); if (kind === 'time') turns.didMath() } phase = p; since = 0; ui() }
 function begin(k) {
   kind = k; bits.visible = false; document.body.classList.add('play'); wake(); dress(); paused = false; speed = 1; extra = 0; value = raw = 0; solved = false; chips = []; stages = []; left = 0; stage = -1; now = { water: 0, suds: 0, turn: 0, flow: 0, dirt: 0 }
   puzzle = k === 'time' ? (count++ % 2 ? makePuzzle('plan', level.plan) : makePuzzle('build', level.build)) : null; inDry = dogThere = help = false; doorWant2 = 0; air = { turn: 0, heat: 0, wet: 0 }; dropBalls(); fluff.reset()
@@ -201,9 +202,9 @@ let ticks = 0, solved = false
 function press() {
   if (phase !== 'set') return
   if (!value) { play('notYet'); return say('Turn the dial first') }
-  if (puzzle?.kind === 'until' && value !== puzzle.total) { help = true; play('notYet'); return say(`That is ${clockTime(puzzle.start + value)}. ${gap(value, puzzle.total)}${value > puzzle.total ? '' : ' to go'}`) }
-  if (puzzle && value !== puzzle.total) { play('notYet'); return say(gap(value, puzzle.total) + (value > puzzle.total ? '' : ' to go')) }
-  if (puzzle) level[puzzle.kind]++
+  if (puzzle?.kind === 'until' && value !== puzzle.total) { help = missed = true; play('notYet'); return say(`That is ${clockTime(puzzle.start + value)}. ${gap(value, puzzle.total)}${value > puzzle.total ? '' : ' to go'}`) }
+  if (puzzle && value !== puzzle.total) { missed = true; play('notYet'); return say(gap(value, puzzle.total) + (value > puzzle.total ? '' : ' to go')) }
+  if (puzzle) { level[puzzle.kind]++; track.solved(puzzle.kind === 'until' ? 'clock' : 'plus', !missed) }
   stages = inDry ? dryPlan(value) : plan(value, puzzle?.given); ranFrom = clockMin; left = value; stage = -1; inDry ? startK2 = 1 : startK = 1; play('start'); go('wash')
 }
 let startK = 0

@@ -4,7 +4,7 @@ const FILES = {
  "dumplings/herd.js": "4c46c55e01a4aaf29847f1ac61d71a91369d997cffa4bb435e0f7cb5ae181997",
  "dumplings/": "aae64680245988ce9d807087d64aa0d092ed2a22443554badfbcd8753f96147d",
  "dumplings/khaan.glb": "129a0d6eae5793edfbdca7b6d4f8d515c20d46c9fdcdb17dc72345c3ad70afeb",
- "dumplings/moves.js": "c03d933b11fff738e2b1bd67e51b7a01d3816727f319eae3de5a549e54d36f92",
+ "dumplings/moves.js": "6c8064eb8a8bb01e1e8dc80aed4055422e433e51f0dcb3a1f0cbcc9d3e808ac2",
  "dumplings/unlock.js": "0b7f9ee98ff578a87faa183ef919ebf51a5fcc58ab3e23cfb0ea819dfb8b6bef",
  "dumplings.jpg": "30d501b024c2750639a055b36154384dab6922d2352a43240128db2cea448291",
  "icon.png": "6e71694baecf8990fbea8181808ba5c66a26290997f662183cd30e7d7d82e8c0",
@@ -12,10 +12,10 @@ const FILES = {
  "kitchen/clicks.js": "92d103f18df81df6c87817a572d8ed1cde87da346aaf7502d8ef089b947a0d12",
  "kitchen/cook.js": "4afb8b815dca69532c85a6847e5961f79a5467114db9d1d5a5eb6c4c643a6378",
  "kitchen/food.js": "91e011a74dfd7213c08157c9d1d20840d3f81b8fd62e15ebd2b62a0658acab19",
- "kitchen/game.js": "2f19a1efad750254bdb1a99277cff8b2c66fd2b1897a84c242153cf767c6a55e",
+ "kitchen/game.js": "0465dad89a68b7fac1b65cc513fbbe832270a88c7752bb4ab29f65d7227d2203",
  "kitchen/": "a24f4f943169634fc1f82f611c26fe4026bb27d27a18d8b96ffe1df63fe81a1a",
  "kitchen/kitchen.glb": "ada4eacfc081ca2f1e43bebcd6cf7afc04a27318e8c1e84f69164f06849dd591",
- "kitchen/moves.js": "c03d933b11fff738e2b1bd67e51b7a01d3816727f319eae3de5a549e54d36f92",
+ "kitchen/moves.js": "6c8064eb8a8bb01e1e8dc80aed4055422e433e51f0dcb3a1f0cbcc9d3e808ac2",
  "kitchen/sound.js": "c62cd2836e5f58bed9638e647b9a90a3c8ca0a3ef83d9ae617e131bce10015c6",
  "kitchen/unlock.js": "0b7f9ee98ff578a87faa183ef919ebf51a5fcc58ab3e23cfb0ea819dfb8b6bef",
  "kitchen.jpg": "239951bb4fb0a0d7c93a85ee01bc156c661171f46b00ff0503ca0c4be4ca4dcd",
@@ -24,7 +24,7 @@ const FILES = {
  "laundry/game.js": "9a474f2f7d8509190896d3abf74b9d23fb99aebee80e27f429d8d4d83447eb83",
  "laundry/": "89e54dbf947f70e55c6f24a8a36da836ddedb850e1bfb58b627b2a7808abd0a7",
  "laundry/laundry.glb": "fedb8355d2125b10ea854481e1a6ea0fabb816f8422ab467426964f3bba5a82e",
- "laundry/moves.js": "c03d933b11fff738e2b1bd67e51b7a01d3816727f319eae3de5a549e54d36f92",
+ "laundry/moves.js": "6c8064eb8a8bb01e1e8dc80aed4055422e433e51f0dcb3a1f0cbcc9d3e808ac2",
  "laundry/sound.js": "92d103f18df81df6c87817a572d8ed1cde87da346aaf7502d8ef089b947a0d12",
  "laundry/suds.js": "5966e4043dab605c56452dec991394a5822b7143a32b87cf5a2c3057e6c15805",
  "laundry/unlock.js": "0b7f9ee98ff578a87faa183ef919ebf51a5fcc58ab3e23cfb0ea819dfb8b6bef",
@@ -44,10 +44,10 @@ const FILES = {
  "robot/unlock.js": "0b7f9ee98ff578a87faa183ef919ebf51a5fcc58ab3e23cfb0ea819dfb8b6bef",
  "robot.jpg": "274fcf15e480df539412049c1dd0470585ac88293de6e0bf0a56d26a0d5fcf11",
  "school/clicks.js": "92d103f18df81df6c87817a572d8ed1cde87da346aaf7502d8ef089b947a0d12",
- "school/game.js": "53759f06b17e7176c2a3351db622118eed5ef26cae2dc1dcb1eaba831fce84d7",
+ "school/game.js": "12f05386bbae620a9b982dfa55c84b8c246dd85827ee4d6bbcd1e35320a89876",
  "school/": "9227f077ca1838401c110dd1e00717941c557ee97d29745e0d3f546aa40e0b7d",
  "school/lessons.js": "68db3863bfeef01782fda5ab4b3229caad225a6dcdd1420f9e9a61bc4b3cbfd6",
- "school/moves.js": "c03d933b11fff738e2b1bd67e51b7a01d3816727f319eae3de5a549e54d36f92",
+ "school/moves.js": "6c8064eb8a8bb01e1e8dc80aed4055422e433e51f0dcb3a1f0cbcc9d3e808ac2",
  "school/school.glb": "4cb6539b71e2ec0d79a6ed4b47d7b4d5cadd63abeccc48aa7a46640d63fbd745",
  "school/sound.js": "1f9bf869f10d4e7174fc1e42f8a4920eee3b7bd88aa8b79a7904769db3f80476",
  "school/unlock.js": "0b7f9ee98ff578a87faa183ef919ebf51a5fcc58ab3e23cfb0ea819dfb8b6bef",
@@ -58,7 +58,7 @@ const FILES = {
  "vendor/utils/BufferGeometryUtils.js": "fd5a27dce7880979e264b79395d35f123a86835a9ef5b90dc5b4db697abc40c6",
  "vendor/utils/SkeletonUtils.js": "b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f"
 } // path: sha256 of its contents
-const CACHE = 'games-a54f2f89ab59'
+const CACHE = 'games-ad4810e5104f'
 const at = path => new URL(path, registration.scope).href
 const hex = buffer => [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, '0')).join('')
 const good = async (response, hash) => response?.ok && hex(await crypto.subtle.digest('SHA-256', await response.clone().arrayBuffer())) === hash

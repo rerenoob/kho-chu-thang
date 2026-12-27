@@ -4,6 +4,21 @@ const ONCE = ['Tilt', 'Bark', 'Shake', 'Scratch', 'Belly', 'Stretch', 'Jump'], H
 const UP = new THREE.Vector3(0, 1, 0), hold = new THREE.Quaternion(), aside = new THREE.Quaternion()
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), pick = a => a[Math.floor(Math.random() * a.length)]
 
+/** Where the muzzle is: a function giving the lowest height of the lower face, counting only what is past edge (toward the player); Infinity if nothing is */
+export function makeMuzzle(root) {
+  const spots = [], v = new THREE.Vector3()
+  root.updateMatrixWorld(true); root.traverse(o => {
+    if (!o.isSkinnedMesh) return; const { skinIndex: j, skinWeight: w, position } = o.geometry.attributes, face = []
+    for (let i = 0; i < position.count; i++) { let best = 0; for (let k = 1; k < 4; k++) if (w.getComponent(i, k) > w.getComponent(i, best)) best = k; if (['Head', 'Jaw', 'Tongue', 'TongueTip'].includes(o.skeleton.bones[j.getComponent(i, best)].name)) { o.getVertexPosition(i, v); o.localToWorld(v); face.push([i, v.y]) } }
+    if (!face.length) return; face.sort((a, b) => a[1] - b[1]); const low = face.slice(0, Math.ceil(face.length * .55)), step = Math.max(1, Math.floor(low.length / 110)); for (let k = 0; k < low.length; k += step) spots.push([o, low[k][0]])
+  })
+  return edge => { root.updateMatrixWorld(true); let y = Infinity; for (const [o, i] of spots) { o.getVertexPosition(i, v); o.localToWorld(v); if (v.z > edge && v.y < y) y = v.y } return y }
+}
+/** Keep a dog's face above a table { top, edge }: raises the dog just enough. Call it after the move, with the height set as if there were no table; returns the lift */
+export function clearTable(d, dt, table) {
+  const y = table ? d.muzzle(table.edge) : Infinity; d.lift = Math.max(table ? table.top - y : 0, (d.lift || 0) - dt * 1.5, 0); d.root.position.y += d.lift; return d.lift
+}
+
 export function makeMoves(root, clips, calm) {
   const mixer = new THREE.AnimationMixer(root), moves = {}, bones = ['Neck', 'Head'].map(n => root.getObjectByName(n))
   for (const c of clips) { const a = moves[c.name] = mixer.clipAction(c); if (ONCE.includes(c.name)) { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true } a.setEffectiveWeight(0); a.play() }
@@ -19,7 +34,7 @@ export function makeMoves(root, clips, calm) {
     /** a little trick right away, for a tap */
     trick(name) { waiting = 0; change = 5; mood = 'Sit'; show(name, .2, left <= 0) },
     /** state: 'menu', 'play' or 'won'. aside: the angle from Khaan's nose to what is worth watching. */
-    update(dt, { state, speed, watch }) {
+    update(dt, { state, speed, watch, pose }) {
       left -= dt; change -= dt
       if (state !== 'won') cheers = 0
       if (state === 'won') {                                // jumps for joy, then rolls over
@@ -27,7 +42,7 @@ export function makeMoves(root, clips, calm) {
       } else if (speed > .35) {
         waiting = 0; mood = 'Idle'; change = 2.2; const name = speed > 4.4 ? 'Run' : speed > 1.4 ? 'Trot' : 'Walk'; if (now !== name) show(name, .16, true)
       } else {
-        waiting += dt
+        waiting += dt; if (pose) { mood = pose; change = 1.5; waiting = 0; left = Math.min(left, 0) }       // pose: hold this one, for eating
         if (change < 0) {                                   // left alone: sits, and now and then does something
           change = 4 + Math.random() * 4; mood = pick(waiting < 4 ? ['Sit', 'Bow'] : ['Sit', 'Sit', 'Bow', 'Wiggle', 'Idle'])
           if (!calm && waiting > 5 && Math.random() < .65) show(pick(['Tilt', 'Scratch', 'Shake', 'Stretch']), .35)

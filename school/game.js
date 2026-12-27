@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { GLTFLoader } from '../vendor/loaders/GLTFLoader.js'
 import { DAY, FOOD, makeOrders, makeStory, makeSum, MAX, WHEN } from './lessons.js'
-import { makeMoves } from './moves.js'
+import { clearTable, makeMoves, makeMuzzle } from './moves.js'
 import { makeSounds } from './sound.js'
 import { onTap, unlock } from './unlock.js'
 
@@ -75,18 +75,19 @@ const SPEED = { Alii: 5.4, Khaan: 6.4, Pisa: 4.3 }
 /** Walk or run through some places, then look one way (0 is toward the player) */
 function go(d, path, face = 0, then) { d.path = (Array.isArray(path) ? path : [path]).map(p => p.clone()); d.face = face; d.then = then; d.free = true }
 /** Send all three to their places; from far away they come running in from one side */
-function gather(spots, from = -7) { dogs.forEach((d, i) => { if (d.root.parent !== scene) { scene.attach(d.root); d.root.scale.setScalar(d.size) } d.root.visible = true; d.root.rotation.set(0, d.root.rotation.y, 0); d.eat = 0; moving = moving.filter(m => m.o !== d.root); const p = d.root.position; if (Math.abs(p.x - spots[i].x) > 15) p.set(spots[i].x + from - i * .8, spots[i].y, spots[i].z); go(d, spots[i]) }) }
+function gather(spots, from = -7) { dogs.forEach((d, i) => { if (d.root.parent !== scene) { scene.attach(d.root); d.root.scale.setScalar(d.size) } d.root.visible = true; d.root.rotation.set(0, d.root.rotation.y, 0); d.eat = 0; d.root.position.y -= d.lift; d.lift = 0; moving = moving.filter(m => m.o !== d.root); const p = d.root.position; if (Math.abs(p.x - spots[i].x) > 15) p.set(spots[i].x + from - i * .8, spots[i].y, spots[i].z); go(d, spots[i]) }) }
 const trick = (d, n) => { d.moves.trick(n || ['Bark', 'Tilt', 'Wiggle', 'Shake', 'Jump'][Math.floor(Math.random() * 5)]) }
 function moveDog(d, dt, i) {
-  const p = d.root.position, to = d.free && d.path?.[0]; let speed = 0
+  const p = d.root.position, to = d.free && d.path?.[0]; let speed = 0; if (d.free) p.y -= d.lift; else d.lift = 0
   if (to) {
     const x = to.x - p.x, z = to.z - p.z, far = Math.hypot(x, z), last = d.path.length < 2; speed = last ? Math.min(SPEED[d.name], far * 3.5 + .6) : SPEED[d.name]
     if (far < Math.max(.05, speed * dt)) { if (last) { p.x = to.x; p.z = to.z } d.path.shift(); if (!d.path.length) { d.path = null; const f = d.then; d.then = null; f?.() } } else { p.x += x / far * speed * dt; p.z += z / far * speed * dt; if (d.free) p.y += (to.y - p.y) * Math.min(1, dt * 8); d.aim = Math.atan2(x, z) }
   }
   const run = speed > .7, aim = run ? d.aim : d.face || 0; if (d.free) d.root.rotation.y += Math.atan2(Math.sin(aim - d.root.rotation.y), Math.cos(aim - d.root.rotation.y)) * Math.min(1, dt * (run ? 11 : 6))
-  d.lean += ((d.eat ? 1 : 0) - d.lean) * Math.min(1, dt * 7); if (d.free) d.root.rotation.x = (.2 + (calm ? 0 : .1 * Math.abs(Math.sin(clock * 9 + i)))) * d.lean
+  d.lean += ((d.eat ? 1 : 0) - d.lean) * Math.min(1, dt * 7); if (d.free) d.root.rotation.x = (.1 + (calm ? 0 : .1 * Math.abs(Math.sin(clock * 9 + i)))) * d.lean
   const look = d.look || hold?.at, watch = look && !run && d.free ? Math.atan2(look.x - p.x, look.z - p.z) - d.root.rotation.y : 0
-  d.moves.update(dt, { state: d.yay ? 'won' : part ? 'play' : 'menu', speed: run ? speed : 0, watch: Math.atan2(Math.sin(watch), Math.cos(watch)) })
+  d.moves.update(dt, { state: d.yay ? 'won' : part ? 'play' : 'menu', speed: run ? speed : 0, watch: Math.atan2(Math.sin(watch), Math.cos(watch)), pose: d.eat ? 'Idle' : '' })
+  if (d.free) clearTable(d, dt, part === 'lunch' ? { top: 1.12, edge: -.95 } : part === 'learn' ? { top: 1, edge: -.3 } : null)
 }
 const dogAt = e => dogs.find(d => { const p = d.root.getWorldPosition(V(0, 0, 0)); return d.root.visible && (near(e, p.clone().add(V(0, 1.5 * d.size, 0)), .85) || near(e, p.clone().add(V(0, .7 * d.size, 0)), .8)) })
 
@@ -284,10 +285,10 @@ Promise.all(['school', 'khaan', 'alii', 'pisa'].map(load)).then(([g, ...d]) => {
   for (const n of ['Desk', 'Tray', 'Basket', 'Sandwich', 'Apple', 'Cookie', 'Vacuum', 'Block', 'Pack', 'Ball', 'Bus', 'BusDoor', 'Wheel']) T[n].visible = false
   blockGeo = T.Block.geometry.clone().translate(0, -.4, 0)      // blocks turn around their middle
   for (let i = 0; i < 3; i++) { const o = T.Desk.clone(); o.visible = true; o.position.set(LEARN + (i - 1) * 2.9, 0, .25); scene.add(o); desks.push(o) } T.Table.position.set(LUNCH, 0, 0); T.Spinner.position.copy(SPINNER); T.SpinnerFoot.position.copy(SPINNER); T.Slide.position.copy(SLIDE); T.WheelA = T.Wheel.clone(); T.WheelB = T.Wheel.clone(); scene.add(T.WheelA, T.WheelB); T.TimerDial.position.set(0, .98, .24); T.TimerStart.position.set(.62, 2.16, .26); clockGroup.add(T.Timer, T.TimerDial, T.TimerStart)
-  const clips = d[0].animations, spots = MENU(); dogs = [['Alii', d[1], .8, 1.25], ['Khaan', d[0], .88, 1], ['Pisa', d[2], .88, .72]].map(([name, gl, k, voice], i) => { const root = gl.scene; root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false } }); scene.add(root); root.scale.setScalar(k); root.position.copy(spots[i]); return { name, root, size: k, voice, lean: 0, eat: false, free: true, face: 0, head: root.getObjectByName('Head'), moves: makeMoves(root, clips, calm) } })
+  const clips = d[0].animations, spots = MENU(); dogs = [['Alii', d[1], .8, 1.25], ['Khaan', d[0], .88, 1], ['Pisa', d[2], .88, .72]].map(([name, gl, k, voice], i) => { const root = gl.scene; root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false } }); scene.add(root); root.scale.setScalar(k); root.position.copy(spots[i]); return { name, root, size: k, voice, lean: 0, eat: false, free: true, face: 0, head: root.getObjectByName('Head'), moves: makeMoves(root, clips, calm), muzzle: makeMuzzle(root), lift: 0 } })
   leave(); size(); schedule('Dog School Club', 'Ring the bell for playtime'); document.body.classList.remove('loading'); renderer.setAnimationLoop(frame)
 }).catch(e => { console.error(e); $('line').textContent = 'Could not load. Please reload the page.' })
 
 // For tests: read the state, or ask where things are on screen
-window.school = { get playing() { return !!part }, get part() { return part }, get s() { return s }, get over() { return over }, get value() { return value }, get left() { return left }, set left(v) { left = v }, get busy() { return moving.length }, get done() { return [...done] }, get photos() { return Object.keys(photos) }, get crumbs() { return crumbs.length }, get dogs() { return dogs }, heard, level, info: renderer.info,
+window.school = { get playing() { return !!part }, get part() { return part }, get s() { return s }, get over() { return over }, get value() { return value }, get left() { return left }, set left(v) { left = v }, get busy() { return moving.length }, get done() { return [...done] }, get photos() { return Object.keys(photos) }, get crumbs() { return crumbs.length }, get dogs() { return dogs }, V, heard, level, info: renderer.info,
   at: (x, y, z) => onScreen(V(x, y, z)), dog: i => onScreen(dogs[i].root.getWorldPosition(V(0, 0, 0)).add(V(0, 1.2, 0))), dial: () => { const c = onClock(0, .98, .45); return { ...onScreen(c), r: onScreen(c.clone().add(V(.5, 0, 0))).x - onScreen(c).x } }, startAt: () => onScreen(onClock(.62, 2.16, .35)) }

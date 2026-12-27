@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { GLTFLoader } from '../vendor/loaders/GLTFLoader.js'
 import { cups, DISHES, gap, makeRecipe, MAX } from './cook.js'
 import { bundle, COLOR, lumpy, makeFlame, makeOmelet, makePool, makeSteam, nest, piece, rawEgg, vegetable } from './food.js'
-import { makeMoves } from './moves.js'
+import { clearTable, makeMoves, makeMuzzle } from './moves.js'
 import { makeSounds } from './sound.js'
 import { onTap, unlock } from './unlock.js'
 
@@ -234,7 +234,7 @@ const S = {
     down(e) { if (over || s.go || !near(e, FIRE, 1.7)) return false; hold = { what: 'fold', x: e.clientX, k: s.k, moved: 0 }; return true },
     move(e) { const w = onScreen(FIRE.clone().add(V(1.5, 0, 0))).x - onScreen(FIRE).x, d = (hold.x - e.clientX) / w; hold.moved = Math.max(hold.moved, Math.abs(d)); s.k = clamp(hold.k + d, 0, 1) },
     up() { if (s.k > .35 || hold.moved < .08) { s.go = true; play('flip') } },
-    tick(dt) { if (s.go && s.k < 1) { s.k = Math.min(1, s.k + dt * 1.7); if (s.k >= 1) { play('slop'); play('ready'); steam.puff(FIRE.x, .6, .1); finish(1) } } else if (!s.go && !hold) s.k *= Math.exp(-dt * 6) } },
+    tick(dt) { if (s.go && !over) { s.k = Math.min(1, s.k + dt * 1.7); if (s.k >= 1) { play('slop'); play('ready'); steam.puff(FIRE.x, .6, .1); finish(1) } } else if (!s.go && !hold) s.k *= Math.exp(-dt * 6) } },
 }
 const bitsOf = () => T.Dish.children.filter(c => c.userData.bit)
 const bring = (o, to, size = 1) => { o.visible = true; o.position.set(to.x + 7, 0, to.z); carry(o, to, { dur: .8, arc: .3, size }) }
@@ -314,8 +314,8 @@ function draw(dt) {
   // the dogs follow the cooking along the other side of the counter
   dogs.forEach((d, i) => {
     const place = step === 'won' ? TABLE : S[step]?.at ?? STOVE - 1.55, want = place + (i - 1) * 2.05, p = d.root.position, gapX = want - p.x, sp = Math.abs(gapX) < .06 ? 0 : Math.min(6.4 - i * .5, Math.abs(gapX) * 3 + .5); p.x += Math.sign(gapX) * Math.min(Math.abs(gapX), sp * dt); d.lean += ((d.eat || 0 ? 1 : 0) - d.lean) * f(6); const chew = d.lean * (calm ? 0 : Math.abs(Math.sin(clock * 9 + i)))
-    p.z = -3.3 + .75 * d.lean; p.y = d.y + .05 * chew; d.root.rotation.x = .2 * d.lean + .09 * chew; const run = sp > 1; d.root.rotation.y += ((run ? Math.sign(gapX) * 1.35 : 0) - d.root.rotation.y) * f(run ? 10 : 6); const look = hold?.at || (S[step]?.view === 'sink' ? V(SINK, 0, 0) : V(place, 0, .5)), to = Math.atan2(look.x - p.x, 3.5) - d.root.rotation.y
-    d.moves.update(dt, { state: step === 'won' ? 'won' : step ? 'play' : 'menu', speed: run ? sp : 0, watch: run || !step ? 0 : to })
+    p.z = -3.3 + .75 * d.lean; p.y = d.y + .05 * chew; d.root.rotation.x = .1 * d.lean + .09 * chew; const run = sp > 1; d.root.rotation.y += ((run ? Math.sign(gapX) * 1.35 : 0) - d.root.rotation.y) * f(run ? 10 : 6); const look = hold?.at || (S[step]?.view === 'sink' ? V(SINK, 0, 0) : V(place, 0, .5)), to = Math.atan2(look.x - p.x, 3.5) - d.root.rotation.y
+    d.moves.update(dt, { state: step === 'won' ? 'won' : step ? 'play' : 'menu', speed: run ? sp : 0, watch: run || !step ? 0 : to, pose: d.eat ? 'Idle' : '' }); clearTable(d, dt, { top: d.lean > .02 ? dish === 'noodles' ? .7 : .22 : .02, edge: -1.95 })
     const u = plates[i].userData, m = lines[i], sl = d.eat && !pan() && u.eaten < 1 ? (u.eaten * 4.2) % 1 : 0; m.visible = sl > .05 && sl < .9; if (m.visible) { m.material = noodle[dish]; d.head.getWorldPosition(spot); spot.z += .55 * d.size; spot.y -= .12; m.position.copy(spot); m.lookAt(PLATES[i].x, .25, -1.05); m.scale.set(1, 1, spot.distanceTo(V(PLATES[i].x, .3, -1.05)) * (1 - sl)); m.rotation.z += Math.sin(clock * 20) * .3 }
   })
   if (bits.visible) { bitData.forEach((b, i) => { b.y = Math.max(.03, b.y - b.s * dt * 2); b.r += dt * 2.4; tmp.position.set(b.x + Math.sin(b.r) * .3, b.y, b.z); tmp.rotation.set(b.y > .05 ? b.r : Math.PI / 2, b.r * .7, 0); tmp.scale.setScalar(1); tmp.updateMatrix(); bits.setMatrixAt(i, tmp.matrix) }); bits.instanceMatrix.needsUpdate = true }
@@ -348,10 +348,10 @@ let last = 0; const frame = t => { const dt = Math.min(.05, (t - last) / 1000 ||
 Promise.all(['kitchen', 'khaan', 'alii', 'pisa'].map(load)).then(([g, ...d]) => {
   g.scene.traverse(o => { if (o.isMesh) { o.material = paint; o.castShadow = o.receiveShadow = true } }); for (const o of [...g.scene.children]) { T[o.name] = o; scene.add(o) } T.Room.castShadow = false; T.Counter.castShadow = false
   T.Knob.position.copy(KNOB); T.Knob.rotation.z = Math.PI * .75; T.Tap.position.set(SINK + .6, .05, -1.35); const sw = new THREE.Group(); sw.position.set(SINK - 2.5, 0, .6); sw.add(T.SwitchBase, T.Switch); scene.add(sw); T.TimerDial.position.set(0, .98, .24); T.TimerStart.position.set(.62, 2.16, .26); clockGroup.add(T.Timer, T.TimerDial, T.TimerStart); scene.add(potNest, dry, water.group, omelet.group, inBowl)
-  const clips = d[0].animations; dogs = [['Alii', d[1], .86, 1.25], ['Khaan', d[0], .95, 1], ['Pisa', d[2], .95, .72]].map(([name, gl, k, voice], i) => { const root = gl.scene; root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false } }); scene.add(root); root.scale.setScalar(k); root.position.set(STOVE - 1.55 + (i - 1) * 2.05, -.75, -3.1); return { name, root, size: k, y: -.75, voice, lean: 0, eat: 0, head: root.getObjectByName('Head'), moves: makeMoves(root, clips, calm) } })
+  const clips = d[0].animations; dogs = [['Alii', d[1], .86, 1.25], ['Khaan', d[0], .95, 1], ['Pisa', d[2], .95, .72]].map(([name, gl, k, voice], i) => { const root = gl.scene; root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false } }); scene.add(root); root.scale.setScalar(k); root.position.set(STOVE - 1.55 + (i - 1) * 2.05, -.75, -3.1); return { name, root, size: k, y: -.75, voice, lean: 0, eat: 0, head: root.getObjectByName('Head'), moves: makeMoves(root, clips, calm), muzzle: makeMuzzle(root), lift: 0 } })
   clearAll(); size(); document.body.classList.remove('loading'); renderer.setAnimationLoop(frame)
 }).catch(e => { console.error(e); $('line').textContent = 'Could not load. Please reload the page.' })
 
 // For tests: read the state, skip ahead, or ask where things are on screen
-window.kitchen = { get playing() { return !!step }, get step() { return step }, get s() { return s }, get over() { return over }, get dish() { return dish }, get recipe() { return recipe }, get value() { return value }, get heat() { return heat }, get left() { return left }, set left(v) { left = v }, get busy() { return moving.length }, get photos() { return photos.length }, get dabs() { return dabs.length }, get todo() { const t = !over && S[step]?.todo?.(); return t ? onScreen(t[0]) : null }, heard, level, info: renderer.info,
+window.kitchen = { get playing() { return !!step }, get step() { return step }, get s() { return s }, get over() { return over }, get dish() { return dish }, get recipe() { return recipe }, get value() { return value }, get heat() { return heat }, get left() { return left }, set left(v) { left = v }, get busy() { return moving.length }, get photos() { return photos.length }, get dogs() { return dogs }, get dabs() { return dabs.length }, get todo() { const t = !over && S[step]?.todo?.(); return t ? onScreen(t[0]) : null }, heard, level, info: renderer.info,
   where: { knob: () => ({ ...onScreen(KNOB), r: onScreen(KNOB.clone().add(V(.35, 0, 0))).x - onScreen(KNOB).x }), dial: () => { const c = onClock(0, .98, .45); return { ...onScreen(c), r: onScreen(c.clone().add(V(.5, 0, 0))).x - onScreen(c).x } }, start: () => onScreen(onClock(.62, 2.16, .35)), pan: () => onScreen(FIRE), at: (x, y, z) => onScreen(V(x, y, z)) } }

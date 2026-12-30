@@ -5,8 +5,8 @@ export const SKILLS = { minus: 'Minus', borrow: 'Minus with borrowing', plus: 'P
 let memory = null                                              // for when the browser will not remember
 /** The sitting so far, or a new one: { start, at, done: { game: times }, skills: { name: [solved, first try] }, levels: { game: {...} } } */
 export function sitting(now = Date.now()) {
-  let s = memory; try { s = JSON.parse(localStorage.getItem(KEY)) } catch {}
-  return s?.at && now - s.at < REST && now >= s.at - 60e3 ? s : { start: now, at: now, done: {}, skills: {}, levels: {} }
+  let s = memory; try { s = JSON.parse(localStorage.getItem(KEY)) || memory } catch {}
+  const whole = o => o && typeof o === 'object' && !Array.isArray(o); return s?.at && [s.done, s.skills, s.levels].every(whole) && now - s.at < REST && now >= s.at - 60e3 ? s : { start: now, at: now, done: {}, skills: {}, levels: {} }
 }
 function change(fn) { const s = sitting(), now = Date.now(); if (!Object.keys(s.done).length && !Object.keys(s.skills).length) s.start = now; fn(s); s.at = now; memory = s; try { localStorage.setItem(KEY, JSON.stringify(s)) } catch {} }
 /** For one game. level: its difficulty numbers; they go on from where this sitting left them */

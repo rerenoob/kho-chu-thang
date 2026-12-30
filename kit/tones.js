@@ -1,6 +1,6 @@
 // What every game's sounds are made of (no recordings but the bark), and the sounds they all share.
 import { makeBark } from './bark.js'
-// Sharp sounds (clicks, knocks) go around the limiter, so their edge stays sharp. Everything else goes through one volume and a limiter.
+// Sharp sounds (clicks, knocks) and the bark go around the limiter, so their edge stays sharp. Everything else goes through one volume and a limiter.
 
 /** One dial click: a hard snap, a bright ring that is gone in a few thousandths of a second, and a tiny second "tk" as the catch drops in.
     big = every fifth minute, with more body. */
@@ -24,10 +24,12 @@ export function makeTones(ctx, out = ctx.destination, KIND = {}) {
   const buf = (len, fn) => { const b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * len), ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = fn(i / ctx.sampleRate); return b }
   const hiss = buf(2, () => Math.random() * 2 - 1), clicks = [false, true].map(big => [1, 2, 3, 4].map(s => { const w = clickWave(ctx.sampleRate, big, s), b = ctx.createBuffer(1, w.length, ctx.sampleRate); b.getChannelData(0).set(w); return b }))
   const make = (kind, set) => { const n = ctx['create' + kind](); for (const [k, v] of Object.entries(set)) n[k] instanceof AudioParam ? n[k].value = v : n[k] = v; return n }
-  function note(f, len = .16, vol = .07, delay = 0, slide = 1, type = 'sine') { const t = ctx.currentTime + delay, o = make('Oscillator', { type }), g = ctx.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * slide, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(.015, len / 4)); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(master); o.start(t); o.stop(t + len + .02) }
-  function whoosh(from, to, len, vol, delay = 0, Q = 1.6) { const t = ctx.currentTime + delay, s = make('BufferSource', { buffer: hiss, loop: true }), f = make('BiquadFilter', { type: 'bandpass', Q }), g = ctx.createGain(); f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + len * .3); g.gain.exponentialRampToValueAtTime(.0001, t + len); s.connect(f).connect(g).connect(master); s.start(t, Math.random()); s.stop(t + len + .02) }
+  // What is still to come, so that Stop can call off a long tune
+  const coming = new Set(), later = (o, at) => { if (at < ctx.currentTime + .5) return; const c = { o, at }; coming.add(c); o.onended = () => coming.delete(c) }
+  function note(f, len = .16, vol = .07, delay = 0, slide = 1, type = 'sine') { const t = ctx.currentTime + delay, o = make('Oscillator', { type }), g = ctx.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * slide, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(.015, len / 4)); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(master); o.start(t); o.stop(t + len + .02); later(o, t) }
+  function whoosh(from, to, len, vol, delay = 0, Q = 1.6) { const t = ctx.currentTime + delay, s = make('BufferSource', { buffer: hiss, loop: true }), f = make('BiquadFilter', { type: 'bandpass', Q }), g = ctx.createGain(); f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + len * .3); g.gain.exponentialRampToValueAtTime(.0001, t + len); s.connect(f).connect(g).connect(master); s.start(t, Math.random()); s.stop(t + len + .02); later(s, t) }
   const bell = (f, delay, vol = .06, len = .55) => { note(f, len, vol, delay, 1, 'triangle'); note(f * 2, len * .6, vol * .35, delay); note(f * 3.01, len * .25, vol * .15, delay) }
-  const sharp = (b, vol = 1, delay = 0, rate = 1) => { const s = make('BufferSource', { buffer: b }), g = make('Gain', { gain: vol }); s.playbackRate.value = rate; s.connect(g).connect(dry); s.start(ctx.currentTime + delay) }
+  const sharp = (b, vol = 1, delay = 0, rate = 1) => { const s = make('BufferSource', { buffer: b }), g = make('Gain', { gain: vol }); s.playbackRate.value = rate; s.connect(g).connect(dry); s.start(ctx.currentTime + delay); later(s, ctx.currentTime + delay) }
 
   // Sounds that go on while something happens. level(name, 0 to 1) every frame; they start and stop by themselves
   const on = {}
@@ -44,7 +46,8 @@ export function makeTones(ctx, out = ctx.destination, KIND = {}) {
       hum.g.gain.setTargetAtTime(.02 + .025 * k, t, .1); hum.a.frequency.setTargetAtTime(62 + 70 * k, t, .2); hum.b.frequency.setTargetAtTime(93 + 104 * k, t, .2) }
   const shared = {
     engine, horn() { for (const f of [311, 392]) { note(f, .5, .09, 0, 1, 'sawtooth'); note(f, .5, .05, 0, 1, 'square') } },
-    level, hush() { for (const n in on) level(n, 0); engine(0) },
+    /** Stop: what goes on ends, and so does a tune that would play on for more than a second */
+    level, hush() { for (const n in on) level(n, 0); engine(0); const t = ctx.currentTime; for (const c of coming) if (c.at > t + 1) { try { c.o.stop(t) } catch {} coming.delete(c) } },
     /** n clicks for a dial that moved n minutes and is now at to; every fifth minute is deeper */
     click(n = 1, to = 1, up = true, vol = 1) { const count = Math.min(n, 6); for (let i = 0; i < count; i++) { const minute = up ? to - (count - 1 - i) : to + (count - 1 - i); sharp(clicks[+(minute % 5 === 0)][Math.floor(Math.random() * 4)], vol, i * .016) } },
     ready() { bell(784, .05, .045, .3); bell(1047, .17, .045, .4) }, notYet() { note(300, .2, .04); note(300, .2, .03, .22) }, count(i) { note([523, 587, 659, 784, 880][i % 5] * (i > 4 ? 1.5 : 1), .14, .045, .05, 1, 'triangle') },

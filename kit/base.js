@@ -1,5 +1,5 @@
 // A base for the robots, made of: a rectangle, a big rectangle, the dustbin, the clean water and the dirty water. It stands on y = 0; the robot drives onto the rectangle from +z.
-import { calm, THREE } from '../kit/stage.js'
+import { calm, THREE } from './stage.js'
 import { box, cyl, group, mesh, SIZE } from './robot.js'
 export const DEEP = 1, BACK = -1.35, LEAST = { w: 2.3, d: 2.5, h: 2.6 }, MOST = { w: 3.4, d: 3, h: 3.8 }, HOLD = ['dust', 'clean', 'dirty'], CAVE = 1.02
 export const NAMES = { dust: 'Put the dustbin in', clean: 'Now the clean water', dirty: 'Now the dirty water' }
@@ -38,7 +38,7 @@ export function makeBase(size, whole) {
     save: () => ({ w: +size.w.toFixed(2), d: +size.d.toFixed(2), h: +size.h.toFixed(2), color: size.color || '#f4f3ee', dust: +B.dust.toFixed(2), clean: +B.clean.toFixed(2), dirty: +B.dirty.toFixed(2), for: size.for }),
     draw(dt) { clock += dt; if (B.sign) B.sign.position.y = B.signSpot().y + (B.busy && !calm ? .14 * Math.abs(Math.sin(clock * 5)) : 0); B.power += (B.on - B.power) * Math.min(1, dt * 5); lamp.emissiveIntensity = B.power * (B.busy?.home?.step === 'clean' && !calm ? .8 + .6 * Math.sin(clock * 10) : 1.2); const L = B.on ? B.needs() : []; for (const id in parts) { const m = parts[id], u = m.userData; u.now = (u.now ?? B[id]) + (B[id] - (u.now ?? B[id])) * Math.min(1, dt * 4); u.level(u.now); u.sign.scale.setScalar(L.includes(id) ? 1.25 + (calm ? 0 : .25 * Math.sin(clock * 6)) : 1) } },
   }
-  B.shape(); if (whole) { B.on = true; for (const id of HOLD) { B[id] = Math.min(1, Math.max(0, size[id] ?? (id === 'clean' ? 1 : 0))); B.place(id, makePart(id, size)) } } return B
+  B.shape(); if (whole) { B.on = true; for (const id of HOLD) { B[id] = Number.isFinite(size[id]) ? Math.min(1, Math.max(0, size[id])) : id === 'clean' ? 1 : 0; B.place(id, makePart(id, size)) } } return B
 }
 /** A saved base that can be used */
 export const fine = b => ['w', 'd', 'h'].every(k => b?.[k] >= LEAST[k] - .01 && b[k] <= MOST[k] + .01)

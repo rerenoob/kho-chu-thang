@@ -1,5 +1,5 @@
 // One robot vacuum, made of parts, for the bench and for the room. It stands on y = 0 and looks toward +z.
-import { calm, THREE, V } from '../kit/stage.js'
+import { calm, THREE, V } from './stage.js'
 export const SIZE = .43, R = 1.5, TOP = .74, LOW = .13, PIC = 3.4, SHAPES = ['round', 'flat', 'square']
 export const UNDER = [{ id: 'wheel 1', x: -1.02, z: -.02, say: 'Put the wheels on' }, { id: 'wheel 2', x: 1.02, z: -.02, say: 'Put the wheels on' }, { id: 'little wheel', x: 0, z: 1.05, say: 'Now the little wheel' }, { id: 'roller', x: 0, z: .52, say: 'Now the long brush' }, { id: 'brush', x: .88, z: .92, say: 'Now the spinning brush' }, { id: 'battery', x: 0, z: -.62, say: 'Now the battery' }]
 export const SCREWS = [[-.78, -.92], [.78, -.92], [-.8, .82]], EXTRAS = ['eyes', 'tower', 'antenna', 'lamp', 'hat', 'star', 'heart', 'paw', 'bolt', 'flower'], BUTTON = [0, 1.02]
@@ -39,6 +39,10 @@ export function makeExtra(kind) {
   if (kind === 'lamp') { const d = mesh(new THREE.SphereGeometry(.2, 28, 14, 0, 7, 0, Math.PI / 2), std(0xffa51f, { transparent: true, opacity: .9, roughness: .15, emissive: 0xff7a00, emissiveIntensity: 0 }), 0, .06, 0), g = group(cyl(.24, .07, M.dark, 0, .035, 0), d); g.userData.glows = d.material; return g }
   const L = [mesh(new THREE.ConeGeometry(.27, .56, 32), std(0x8a5cd0), 0, .28, 0), mesh(new THREE.SphereGeometry(.08, 16, 12), M.yellow, 0, .58, 0)]; for (const [y, r] of [[.07, .245], [.24, .165]]) L.push(mesh(new THREE.TorusGeometry(r, .03, 8, 32).rotateX(Math.PI / 2), M.yellow, 0, y, 0)); return group(...L)
 }
+/** Frees what a robot or a base took on the graphics card, when it is gone for good. The pictures and materials they all share stay */
+export const dispose = root => root.traverse(o => { o.geometry?.dispose(); if (o.material?.map?.image?.width === 512) { o.material.map.dispose(); o.material.dispose() } })
+/** Can this saved robot be built again? */
+export const sound = d => SHAPES.includes(d?.shape) && (d.extras === undefined || Array.isArray(d.extras) && d.extras.every(e => Array.isArray(e) && typeof e[0] === 'string' && Number.isFinite(e[1]) && Number.isFinite(e[2])))
 /** design: { shape, paint: a picture, extras: [[kind, x, z]], voice }. whole: with its parts on already */
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
 export function makeRobot(design, whole) {

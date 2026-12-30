@@ -1,7 +1,7 @@
 // The room where the finished robots drive: they roam, bump, find crumbs, and the dogs ride on them.
 import { calm, clamp, rnd, THREE, V } from '../kit/stage.js'
-import { BACK, DEEP } from './base.js'
-import { box, cyl, mesh, SIZE, TOP } from './robot.js'
+import { BACK, DEEP } from '../kit/base.js'
+import { box, cyl, dispose, mesh, SIZE, TOP } from '../kit/robot.js'
 export const FAR = 40, BODY = .67                              // the room is far to the right of the bench; robots are smaller there
 const COLORS = [0xff8a3d, 0xf4c430, 0xe5533d, 0x6fbf4a, 0xfff1d0], MOST = 140, wrap = a => Math.atan2(Math.sin(a), Math.cos(a))
 export function makeRoom(stage, { play, boards, dogs, changed }) {
@@ -10,7 +10,7 @@ export function makeRoom(stage, { play, boards, dogs, changed }) {
   const bits = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ roughness: .8, flatShading: true }), MOST), o = new THREE.Object3D(), tint = new THREE.Color(); bits.frustumCulled = false; for (let i = 0; i < MOST; i++) bits.setColorAt(i, tint.setHex(COLORS[i % 5])); bits.count = 0; g.add(bits)
   /** Furniture for a wide or a tall screen. solid: boxes [x0, z0, x1, z1] that robots bump into */
   function furnish(tall) {
-    [W, D] = tall ? [3.7, 5.1] : [5.7, 3.6]; stuff.clear(); const floor = mesh(new THREE.BoxGeometry(W * 2, .2, D * 2), boards, 0, -.1, 0), rug = cyl(1.55, .03, std(0x8fc7e8, .95), 0, .0, .3, 56), rug2 = cyl(1.2, .032, std(0xf6efe0, .95), 0, .003, .3, 56), wall = std(0xf3ede2); floor.castShadow = rug.castShadow = rug2.castShadow = false
+    [W, D] = tall ? [3.7, 5.1] : [5.7, 3.6]; stuff.traverse(o => o.geometry?.dispose()); stuff.clear(); const floor = mesh(new THREE.BoxGeometry(W * 2, .2, D * 2), boards, 0, -.1, 0), rug = cyl(1.55, .03, std(0x8fc7e8, .95), 0, .0, .3, 56), rug2 = cyl(1.2, .032, std(0xf6efe0, .95), 0, .003, .3, 56), wall = std(0xf3ede2); floor.castShadow = rug.castShadow = rug2.castShadow = false
     stuff.add(floor, rug, rug2, box(W * 2 + .4, 1.5, .2, wall, 0, .65, -D - .1), box(.2, 1.1, D * 2, wall, -W - .1, .45, 0), box(.2, 1.1, D * 2, wall, W + .1, .45, 0), box(W * 2 + .4, .3, .2, wall, 0, .05, D + .1))
     const sx = tall ? -1.5 : -2.6, sz = -D + .55, c = std(0x4aa99a), k = std(0x5cc0b0), px = W - .55, pz = -D + .55, tx = tall ? 2.75 : 3.3, tz = tall ? -.5 : .4; const sofa = !(tall && bases.length > 1); if (sofa) stuff.add(box(2.9, .42, 1.0, c, sx, .27, sz), box(2.9, .95, .28, c, sx, .5, sz - .36), box(.3, .66, 1.0, c, sx - 1.45, .36, sz), box(.3, .66, 1.0, c, sx + 1.45, .36, sz), box(1.2, .16, .66, k, sx - .64, .54, sz + .12), box(1.2, .16, .66, k, sx + .64, .54, sz + .12))
     stuff.add(cyl(.26, .5, std(0xd9825b), px, .25, pz, 28, .34)); for (let i = 0; i < 9; i++) { const a = i * 2.4, l = mesh(new THREE.SphereGeometry(.24, 12, 8), std(i % 2 ? 0x4f9b58 : 0x65b36c), px + Math.cos(a) * .26, .8 + i * .07, pz + Math.sin(a) * .26); l.scale.set(1, .42, 1); stuff.add(l) }
@@ -51,7 +51,7 @@ export function makeRoom(stage, { play, boards, dogs, changed }) {
   const R3 = {
     group: g, get size() { return [W, D] }, get robots() { return robots }, get bases() { return bases.filter(b => b.here) }, get all() { return bases }, get crumbs() { return crumbs }, get pups() { return pups }, get eaten() { return n }, wall,
     enter(L, tall, B = []) { this.leave(); bases = B.map(b => ({ b })); furnish(tall); for (const { b } of bases) { g.add(b.root); b.root.scale.setScalar(SIZE); b.root.rotation.set(0, 0, 0) } stand(tall); g.visible = true; robots = []; crumbs = []; pups = dogs().map((d, i) => ({ d, x: 0, z: 0, a: 0, h: 0, on: null, leap: 1, from: null })); L.forEach((b, i) => { const r = { b, x: 0, z: 0, a: rnd(-3, 3), v: 0, turn: 0, back: 0, blind: 0, on: false, riders: [], jolt: 0, load: 0, home: null };[r.x, r.z] = spot(i ? (i % 3 - 1) * 2 : 0, i ? 1.8 - Math.floor(i / 3) * 1.6 : .3, BODY, r); robots.push(r); g.add(b.root); b.root.scale.setScalar(SIZE); b.root.rotation.set(0, r.a, 0) }); pups.forEach((p, i) => { [p.x, p.z] = spot((i - 1) * W * .72, D - .7, .45, p); p.a = Math.atan2(-p.x, .3 - p.z) }); for (const b of bases) b.owner = robots.find(r => r.b.design.id && r.b.design.id === b.b.size.for) || null; if (robots[0]) { robots[0].a = 0; this.toggle(robots[0], true) } },
-    leave() { for (const { b } of bases) { g.remove(b.root); b.busy = null } bases = []; for (const r of robots) g.remove(r.b.root); robots = []; pups = []; g.visible = false },
+    leave() { for (const { b } of bases) { g.remove(b.root); dispose(b.root); b.busy = null } bases = []; for (const r of robots) { g.remove(r.b.root); dispose(r.b.root) } robots = []; pups = []; g.visible = false },
     refit(tall) { if (!g.visible || tall === W < D) return; furnish(tall); for (const r of robots) leave(r); stand(tall); for (const c of [...robots, ...pups]) if (!c.on) [c.x, c.z] = spot(clamp(c.x, -W, W), clamp(c.z, -D, D), c.b ? BODY : .45, c); crumbs = [] },
     toggle(r, on = !r.on) { r.on = r.b.on = on; r.blind = 0; if (!on) leave(r); play(on ? 'voice' : 'sleepy', r.b.design.voice || 0) },
     at: (x, z, h = 0) => V(FAR + x, h, z), dogSpot: p => p.on ? V(FAR + p.on.x, .75, p.on.z) : V(FAR + p.x, .35, p.z),

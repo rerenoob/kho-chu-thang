@@ -27,10 +27,12 @@ export function makeStage({ sky = 0xbfe6fa, ground = 0xf0dccb, bright = 2.5, sun
   const wallAt = (e, z) => { ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(ndc, camera); upright.constant = -z; return ray.ray.intersectPlane(upright, spot) ? spot.clone() : null }
   /** One finger at a time. down(e), move(e), up(e); smooth(): true when every small movement counts, as for drawing */
   function touch({ down, move, up, smooth }) {
-    let id = null
-    canvas.addEventListener('pointerdown', e => { if (id !== null && e.pointerType !== 'mouse') return; id = e.pointerId; try { canvas.setPointerCapture(e.pointerId) } catch {} down(e) })
-    canvas.addEventListener('pointermove', e => { if (e.pointerId !== id) return; for (const p of smooth?.() && e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) move(p) })
+    let id = null, last = null
+    canvas.addEventListener('pointerdown', e => { if (id !== null && e.pointerType !== 'mouse') return; id = e.pointerId; last = e; try { canvas.setPointerCapture(e.pointerId) } catch {} down(e) })
+    canvas.addEventListener('pointermove', e => { if (e.pointerId !== id) return; last = e; for (const p of smooth?.() && e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) move(p) })
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(n, e => { if (e.pointerId !== id) return; id = null; up(e) })
+    // The page goes away with a finger on it, and the end of that touch may never come
+    const lost = () => { if (id === null) return; const e = new PointerEvent('pointercancel', { pointerId: id, pointerType: last.pointerType, clientX: last.clientX, clientY: last.clientY }); id = null; up(e) }; document.addEventListener('visibilitychange', () => document.hidden && lost()); addEventListener('pagehide', lost)
     for (const n of ['gesturestart', 'contextmenu']) document.addEventListener(n, e => e.preventDefault())
   }
 

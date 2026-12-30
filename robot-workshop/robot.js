@@ -40,6 +40,7 @@ export function makeExtra(kind) {
   const L = [mesh(new THREE.ConeGeometry(.27, .56, 32), std(0x8a5cd0), 0, .28, 0), mesh(new THREE.SphereGeometry(.08, 16, 12), M.yellow, 0, .58, 0)]; for (const [y, r] of [[.07, .245], [.24, .165]]) L.push(mesh(new THREE.TorusGeometry(r, .03, 8, 32).rotateX(Math.PI / 2), M.yellow, 0, y, 0)); return group(...L)
 }
 /** design: { shape, paint: a picture, extras: [[kind, x, z]], voice }. whole: with its parts on already */
+export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
 export function makeRobot(design, whole) {
   const root = new THREE.Group(), c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#f4f3ee'; g.fillRect(0, 0, 512, 512); const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; if (design.paint) { const i = new Image(); i.onload = () => { g.drawImage(i, 0, 0, 512, 512); tex.needsUpdate = true }; i.src = design.paint }
   const geo = slab(design.shape, 1, LOW + .05, TOP, .09), uv = geo.attributes.uv, p = geo.attributes.position; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / PIC + .5, .5 - p.getZ(i) / PIC)
@@ -55,7 +56,7 @@ export function makeRobot(design, whole) {
     fill(color) { g.fillStyle = color; g.fillRect(0, 0, 512, 512); tex.needsUpdate = true }, colorAt: (x, z) => [...g.getImageData(Math.round((x / PIC + .5) * 512), Math.round((z / PIC + .5) * 512), 1, 1).data].slice(0, 3),
     add(kind, x, z) { const m = makeExtra(kind); root.add(m); m.position.set(x, TOP, z); const e = { kind, m, x, z }; extras.push(e); return e }, remove(e) { root.remove(e.m); extras.splice(extras.indexOf(e), 1) },
     /** The picture is kept small, so that several robots fit on the device */
-    save() { const k = document.createElement('canvas'); k.width = k.height = 160; k.getContext('2d').drawImage(c, 0, 0, 160, 160); return { shape: design.shape, voice: design.voice || 0, paint: k.toDataURL('image/png'), extras: extras.map(e => [e.kind, +e.x.toFixed(2), +e.z.toFixed(2)]) } },
+    save() { const k = document.createElement('canvas'); k.width = k.height = 160; k.getContext('2d').drawImage(c, 0, 0, 160, 160); return { id: design.id ||= newId(), shape: design.shape, voice: design.voice || 0, paint: k.toDataURL('image/png'), extras: extras.map(e => [e.kind, +e.x.toFixed(2), +e.z.toFixed(2)]) } },
     /** drive: how fast it goes, 0 to 1 */
     draw(dt, drive = 0) {
       clock += dt; r.power += (r.on - r.power) * Math.min(1, dt * 5); glow.emissiveIntensity = r.power * 1.3; const v = Math.max(drive, r.power * .15); for (const [id, m] of Object.entries(parts)) { const s = m.userData.test > 0 ? (m.userData.test -= dt, 1) : v; if (id.includes('wheel ') || id === 'roller') m.rotation.x += dt * s * 9; if (id === 'brush') m.rotation.y += dt * s * 12 }

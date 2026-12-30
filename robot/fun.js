@@ -6,7 +6,7 @@ const DAY = new THREE.Color(0xcfe6e0), DUSK = new THREE.Color(0x3c3f68), SKY = n
 // Khaan bounces at everything. Alii is quiet and loves fetch. Pisa is the grandpa: naps, hears late, takes it slow.
 export const DOGS = {
   Khaan: { fast: 7.8, tires: .5, slow: 3, stamina: 6, late: 0, bark: 1, lively: 1, home: 3.3, rest: ['Sit', 'Idle', 'Bow'], tricks: ['Scratch', 'Tilt', 'Jump', 'Belly', 'Shake'], ride: 'Sit', back: 'Shake', yay: 'Jump' },
-  Alii: { fast: 6.9, tires: .45, slow: 3, stamina: 4.5, late: 0, bark: 1.25, lively: .7, home: 3, rest: ['Lie', 'Sit', 'Wiggle'], tricks: ['Tilt', 'Belly', 'Stretch', 'Shake'], ride: 'Sit', back: 'Belly', yay: 'Jump' },
+  Alii: { fast: 6.9, tires: .45, slow: 3, stamina: 4.5, late: 0, bark: 1.25, lively: .7, home: 3, rest: ['Sploot', 'Sit', 'Wiggle'], tricks: ['Tilt', 'Belly', 'Stretch', 'Shake'], ride: 'Sit', back: 'Belly', yay: 'Jump' },
   Pisa: { fast: 4.4, tires: .25, slow: 2.6, stamina: 2, late: 1, bark: .72, lively: .35, home: 2.2, rest: ['Sleep', 'Sleep', 'Sploot'], tricks: ['Stretch', 'Scratch'], ride: 'Lie', back: 'Stretch', yay: 'Tilt' },
 }
 const ONCE = new Set(['Tilt', 'Bark', 'Shake', 'Scratch', 'Belly', 'Stretch', 'Jump'])
@@ -28,9 +28,9 @@ export function makeFun({ scene, models, dock, toys, play, sky, sun }) {
   const love = (dog, n) => rise(hearts, dog, n)
 
   const dogs = Object.entries(DOGS).map(([name, nature]) => {
-    const { root, mixer, clips, bed } = models[name], moves = {}
+    const { root, mixer, clips, bed, face } = models[name], moves = {}
     for (const c of clips) { const a = moves[c.name] = mixer.clipAction(c); if (ONCE.has(c.name)) { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true } a.setEffectiveWeight(0); a.play() }
-    return { name, nature, root, mixer, moves, bed, neck: root.getObjectByName('Neck'), head: root.getObjectByName('Head'), now: '', fade: .3, left: 0, mood: nature.rest[0], change: 5 + Math.random() * 6, look: 0, turned: [], turning: false, arrived: true, box: hit(name, [1.7, 1.6, 2], scene, V(0, 0, 0)), run: null, hop: 1, from: V(0, 0, 0), size: .5, wait: null, met: false }
+    return { name, nature, root, mixer, moves, bed, face, neck: root.getObjectByName('Neck'), head: root.getObjectByName('Head'), now: '', fade: .3, left: 0, mood: nature.rest[0], change: 5 + Math.random() * 6, look: 0, turned: [], turning: false, arrived: true, box: hit(name, [1.7, 1.6, 2], scene, V(0, 0, 0)), run: null, hop: 1, from: V(0, 0, 0), size: .5, wait: null, met: false }
   }), dogNamed = Object.fromEntries(dogs.map(d => [d.name, d]))
   const riders = []                                         // bottom to top: more than one makes a tower
 
@@ -126,7 +126,7 @@ export function makeFun({ scene, models, dock, toys, play, sky, sun }) {
         d.hop = Math.min(1, d.hop + dt / .6)
         if (d.wait) { show(d, 'Tilt', .3, d.now !== 'Tilt'); if ((d.wait.t -= dt) <= 0) { const { fn } = d.wait; d.wait = null; fn() } }
         if (d.run) chase(d, dt, robot, near)
-        up ? seat.set(robot.position.x, .4 * robot.scale.x + step * .52, robot.position.z) : seat.set(d.bed.position.x, .24, d.bed.position.z)
+        up ? seat.set(robot.position.x, .4 * robot.scale.x + step * .66, robot.position.z) : seat.set(d.bed.position.x, .24, d.bed.position.z)
         const c = d.run, pace = c ? Math.hypot(c.vx, c.vz) : 0
         if (c) p.set(c.x, (c.t > .8 ? 0 : c.y * (1 - c.air)) + Math.sin(c.air * Math.PI) * (c.t > .8 ? 1.5 : .6), c.z)
         else if (d.hop < 1) { p.lerpVectors(d.from, seat, d.hop); p.y += Math.sin(d.hop * Math.PI) * (up ? 1.5 + step * .5 : .55) }
@@ -158,7 +158,7 @@ export function makeFun({ scene, models, dock, toys, play, sky, sun }) {
         d.moves.Run.timeScale = c ? clamp(pace / 3.6, .9, 1.9) : .7; d.moves.Trot.timeScale = clamp(pace / 2, .7, 1.7); d.moves.Walk.timeScale = 1.2
         for (const [n, a] of Object.entries(d.moves)) { const w = a.getEffectiveWeight(), k = dt / d.fade; if (n === d.now ? w < 1 : w > 0) a.setEffectiveWeight(n === d.now ? Math.min(1, w + k) : Math.max(0, w - k)) }
         for (const [b, q] of d.turned) b.quaternion.copy(q); d.turned.length = 0      // undo last frame's head turn: the mixer skips bones whose move holds still, so turns would pile up and spin the head
-        d.mixer.update(dt)
+        d.face.before(); d.mixer.update(dt); d.face.after(dt, d.now)
 
         // The head follows Bíp or the ball, half in the neck and half in the head
         off = turn(d.root.rotation.y, Math.atan2(look.x - p.x, look.z - p.z))

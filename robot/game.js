@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { GLTFLoader } from '../kit/three/loaders/GLTFLoader.js'
 import { makeSounds } from './sound.js'
+import { barked, makeFace } from '../kit/face.js'
 import { progress } from '../kit/progress.js'
 import { turns } from '../kit/turns.js'
 import { onTap, unlock } from '../kit/unlock.js'
@@ -65,7 +66,7 @@ try { soundOn = localStorage.getItem('robot-sound') !== 'off' } catch {}
 const showSound = () => $('sound').setAttribute('aria-pressed', soundOn); showSound()
 function wake() { try { if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); sounds = makeSounds(audio) } if (audio.state !== 'running') audio.resume(); unlock(soundOn) } catch {} }
 onTap(() => { if (soundOn && (playing || audio)) wake() })
-const play = (name, ...a) => { if (soundOn && sounds) sounds[name](...a) }
+const play = (name, ...a) => { if (name === 'bark') barked(a[0]); if (soundOn && sounds) sounds[name](...a) }
 const motor = speed => sounds?.motor(soundOn ? speed : null)
 $('sound').onclick = () => { soundOn = !soundOn; showSound(); try { localStorage.setItem('robot-sound', soundOn ? 'on' : 'off') } catch {} if (soundOn) { wake(); play('note', 660, .12) } else { motor(null); sounds?.hush(); unlock(false) } }
 document.addEventListener('visibilitychange', () => { if (audio) document.hidden ? audio.suspend() : audio.resume() })
@@ -232,7 +233,7 @@ Promise.all(['./room.glb', ...['khaan', 'alii', 'pisa'].map(n => `../kit/dogs/${
   for (const [i, name] of ['Khaan', 'Alii', 'Pisa'].entries()) {
     const root = dogs[i].scene, bed = get('Bed' + name), mixer = new THREE.AnimationMixer(root)
     root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false } }); scene.add(root, bed)
-    models[name] = { root, bed, mixer, clips: dogs[0].animations }      // Khaan's file carries the moves for all three
+    models[name] = { root, bed, mixer, clips: dogs[i].animations, face: makeFace(root) }; models[name].face.warm(renderer)
   }
   fun = makeFun({ scene, models, dock, toys, play, sky, sun })
   furnish(); document.body.classList.remove('loading'); renderer.setAnimationLoop(frame)

@@ -1,5 +1,6 @@
 // The sound button, waking the sound on an iPad, and playing sounds by name.
 import { $ } from './stage.js'
+import { barked } from './face.js'
 import { readAloud } from './speak.js'
 import { onTap, unlock } from './unlock.js'
 /** The last thing before the loudspeaker: a gate, shut while the sound is off, and a ceiling. Up to .8 nothing changes; many sounds at once are rounded off below 1 and never crackle or get louder than that */
@@ -13,7 +14,7 @@ export function makeAudio(key, makeSounds, playing) {
   const open = () => gate?.gain.setTargetAtTime(+on, ctx.currentTime, .02), show = () => $('sound').setAttribute('aria-pressed', on), heard = {}; show()
   function wake() { try { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); gate = makeGate(ctx); gate.gain.value = +on; sounds = makeSounds(ctx, gate) } if (ctx.state !== 'running') ctx.resume(); unlock(on) } catch {} }
   /** heard counts how often each sound was asked for, for the tests */
-  function play(name, ...a) { heard[name] = (heard[name] || 0) + 1; if (on && sounds) sounds[name](...a) }
+  function play(name, ...a) { heard[name] = (heard[name] || 0) + 1; if (name === 'bark') barked(a[0]); if (on && sounds) sounds[name](...a) }
   onTap(() => { if (on && (playing() || ctx)) wake() })
   $('sound').onclick = () => { on = !on; show(); try { localStorage.setItem(key, on ? 'on' : 'off') } catch {} if (on) { wake(); open(); play('click', 1, 5) } else { open(); sounds?.hush(); readAloud(); unlock(false) } }
   document.addEventListener('visibilitychange', () => { if (document.hidden) readAloud(); if (ctx) document.hidden ? ctx.suspend() : ctx.resume() })

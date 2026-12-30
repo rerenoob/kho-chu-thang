@@ -5,7 +5,7 @@ const FILES = {
  "dumplings/": "bfc89e62e069d575c9e5672e7bdd6e7822aa6742fe7f9dbcd221bdd5da5fec2b",
  "dumplings.jpg": "30d501b024c2750639a055b36154384dab6922d2352a43240128db2cea448291",
  "icon.png": "6e71694baecf8990fbea8181808ba5c66a26290997f662183cd30e7d7d82e8c0",
- "": "c9592f05f5df294d4dbcecd8ab0b75ac37a17f5501a8e85b501f18b77895b6dc",
+ "": "312fea2db44c16a3a55acba5c605dc4638823b2308102dd936a9f9bd0ae47c77",
  "kit/audio.js": "056b4233004f186ce41131a8fc53c563f719d70002430a10078606b0fd998545",
  "kit/dogs/alii.glb": "58c2645841fc3899f988d36b1bbc7b8fcd8502b93dbcbe924f76d91303837369",
  "kit/dogs/khaan.glb": "129a0d6eae5793edfbdca7b6d4f8d515c20d46c9fdcdb17dc72345c3ad70afeb",
@@ -55,6 +55,12 @@ const FILES = {
  "robot-house/game.bin": "14c65baf56113b36b046ea4bd00ae24c5253701461e85686aeed9ad46ec9da57",
  "robot-house/": "a2c25968e121245ff1a0fb3b04997a8315c42a822abc762bfc9e8ff03d19fa0e",
  "robot-house.jpg": "b0b941cdf047204a0a75e4ac01fd87d1f660776995021c98f2f495f9d5ac8895",
+ "robot-workshop/game.js": "3d5b3247867cd9eaebb6d5a017777f23a53a22212c3a674b792e4136ee3ab25e",
+ "robot-workshop/": "1498ea141c1d4fc8dadd23386e10efddf078cf2b97943f991fb5a9e394941e01",
+ "robot-workshop/robot.js": "cbc26cd889c237716dedc1d4f1704b92546f2104fb9a0b4500d958af3557eebf",
+ "robot-workshop/room.js": "88ffe532b248796aaeccd2af0baf74db69965dc9755ea30fd397d3e3fb616b5e",
+ "robot-workshop/sound.js": "a5f6623775c71b4cfc1e4b5e86530bfddde5f4f3f7ec5df599ab1fd6c9f22cb0",
+ "robot-workshop.jpg": "5c3ed694a68312d989f2f481dd8b4d9a40e4ab340215ae8b146b3ceaf00817d4",
  "robot.jpg": "274fcf15e480df539412049c1dd0470585ac88293de6e0bf0a56d26a0d5fcf11",
  "school/game.js": "955e9b8b11134efbecb2545d9a37e55a8c34f6d53cb7fa2d7aa605b49993fc9c",
  "school/": "3345271e90aa635f155ab3b291e5a85cb31e57bc5778351b8ffee5a42b4763df",
@@ -69,7 +75,7 @@ const FILES = {
  "vet/visit.js": "f6b4d286aecfff5edf5a766b4d60507a132120735c4c1f02ca0a1ff9f5683687",
  "vet.jpg": "953966775ea8e87c663283d484e329173b74dafd5993b9296c913fa03e6e3f7f"
 } // path: sha256 of its contents
-const CACHE = 'games-f505e8933c28'
+const CACHE = 'games-a04ab03ddcf6'
 const at = path => new URL(path, registration.scope).href
 const hex = buffer => [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, '0')).join('')
 const good = async (response, hash) => response?.ok && hex(await crypto.subtle.digest('SHA-256', await response.clone().arrayBuffer())) === hash

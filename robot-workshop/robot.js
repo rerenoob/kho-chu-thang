@@ -1,6 +1,6 @@
 // One robot vacuum, made of parts, for the bench and for the room. It stands on y = 0 and looks toward +z.
 import { calm, THREE, V } from '../kit/stage.js'
-export const R = 1.5, TOP = .74, LOW = .13, PIC = 3.4, SHAPES = ['round', 'flat', 'square']
+export const SIZE = .43, R = 1.5, TOP = .74, LOW = .13, PIC = 3.4, SHAPES = ['round', 'flat', 'square']
 export const UNDER = [{ id: 'wheel 1', x: -1.02, z: -.02, say: 'Put the wheels on' }, { id: 'wheel 2', x: 1.02, z: -.02, say: 'Put the wheels on' }, { id: 'little wheel', x: 0, z: 1.05, say: 'Now the little wheel' }, { id: 'roller', x: 0, z: .52, say: 'Now the long brush' }, { id: 'brush', x: .88, z: .92, say: 'Now the spinning brush' }, { id: 'battery', x: 0, z: -.62, say: 'Now the battery' }]
 export const SCREWS = [[-.78, -.92], [.78, -.92], [-.8, .82]], EXTRAS = ['eyes', 'tower', 'antenna', 'lamp', 'hat', 'star', 'heart', 'paw', 'bolt', 'flower'], BUTTON = [0, 1.02]
 const std = (color, more) => new THREE.MeshStandardMaterial({ color, roughness: .45, ...more }), M = { dark: std(0x2b2f36), plate: std(0x4a505a), rubber: std(0x23262b, { roughness: .85 }), hub: std(0xaeb6be), green: std(0x49b879), yellow: std(0xf4c22e), white: std(0xffffff, { roughness: .25 }), black: std(0x1b1d22, { roughness: .2 }), red: std(0xf0554a), blue: std(0x3f8fe0), steel: std(0xc3cad1, { roughness: .3, metalness: .5 }), gap: std(0x1d2025, { roughness: 1 }) }

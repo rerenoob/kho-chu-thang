@@ -55,11 +55,12 @@ const FILES = {
  "robot-house/game.bin": "14c65baf56113b36b046ea4bd00ae24c5253701461e85686aeed9ad46ec9da57",
  "robot-house/": "a2c25968e121245ff1a0fb3b04997a8315c42a822abc762bfc9e8ff03d19fa0e",
  "robot-house.jpg": "b0b941cdf047204a0a75e4ac01fd87d1f660776995021c98f2f495f9d5ac8895",
- "robot-workshop/game.js": "3d5b3247867cd9eaebb6d5a017777f23a53a22212c3a674b792e4136ee3ab25e",
- "robot-workshop/": "1498ea141c1d4fc8dadd23386e10efddf078cf2b97943f991fb5a9e394941e01",
- "robot-workshop/robot.js": "cbc26cd889c237716dedc1d4f1704b92546f2104fb9a0b4500d958af3557eebf",
- "robot-workshop/room.js": "88ffe532b248796aaeccd2af0baf74db69965dc9755ea30fd397d3e3fb616b5e",
- "robot-workshop/sound.js": "a5f6623775c71b4cfc1e4b5e86530bfddde5f4f3f7ec5df599ab1fd6c9f22cb0",
+ "robot-workshop/base.js": "72b28d352c7022914543fc26ef77e5c9df7e19903af1c7cfc4caca900f63ad20",
+ "robot-workshop/game.js": "f024f77dc8086ad914b7657f00f36308f1a3d62ffdbbe0f2039ef598fc20e2d8",
+ "robot-workshop/": "2f2f6f4330b69b0687c8794a9ebbff436dd6eef4fc8deec1fda1988a20e79703",
+ "robot-workshop/robot.js": "a99d8b514fd77adb491e069df5e9c2381d0d7bf885c294868b6a3287f03b5458",
+ "robot-workshop/room.js": "c33bfad5c1e573366024e5e58978a1d30247009a9a3da1dea86a5088489f602e",
+ "robot-workshop/sound.js": "131bda7be176de25d9cda0859c8c24707bf999799dbd8fd6eee0cd9513c832a1",
  "robot-workshop.jpg": "5c3ed694a68312d989f2f481dd8b4d9a40e4ab340215ae8b146b3ceaf00817d4",
  "robot.jpg": "274fcf15e480df539412049c1dd0470585ac88293de6e0bf0a56d26a0d5fcf11",
  "school/game.js": "955e9b8b11134efbecb2545d9a37e55a8c34f6d53cb7fa2d7aa605b49993fc9c",
@@ -75,7 +76,7 @@ const FILES = {
  "vet/visit.js": "f6b4d286aecfff5edf5a766b4d60507a132120735c4c1f02ca0a1ff9f5683687",
  "vet.jpg": "953966775ea8e87c663283d484e329173b74dafd5993b9296c913fa03e6e3f7f"
 } // path: sha256 of its contents
-const CACHE = 'games-a04ab03ddcf6'
+const CACHE = 'games-ddd39c906483'
 const at = path => new URL(path, registration.scope).href
 const hex = buffer => [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, '0')).join('')
 const good = async (response, hash) => response?.ok && hex(await crypto.subtle.digest('SHA-256', await response.clone().arrayBuffer())) === hash

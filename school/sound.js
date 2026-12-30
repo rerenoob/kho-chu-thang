@@ -1,4 +1,4 @@
-// Every sound of the school, made here (no recordings). Clicks, blocks and stamps skip the limiter so they stay sharp.
+// Every sound of the school, made here (only the bark is a recording). Clicks, blocks and stamps skip the limiter so they stay sharp.
 import { makeTones } from '../kit/tones.js'
 const KIND = { vacuum: ['bandpass', 1300, .5, .3], motor: ['bandpass', 210, 1.6, .9], spin: ['bandpass', 700, .8, .16] }       // sounds that go on: filter, frequency, Q, loudness
 export function makeSounds(ctx, dest = ctx.destination) {

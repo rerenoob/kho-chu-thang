@@ -7,6 +7,7 @@ const FILES = {
  "icon.png": "6e71694baecf8990fbea8181808ba5c66a26290997f662183cd30e7d7d82e8c0",
  "": "312fea2db44c16a3a55acba5c605dc4638823b2308102dd936a9f9bd0ae47c77",
  "kit/audio.js": "056b4233004f186ce41131a8fc53c563f719d70002430a10078606b0fd998545",
+ "kit/bark.js": "0bff8bc000f128ab2035e68fce57171169784aab13af3db8e9e949ff9a15f89c",
  "kit/dogs/alii.glb": "58c2645841fc3899f988d36b1bbc7b8fcd8502b93dbcbe924f76d91303837369",
  "kit/dogs/khaan.glb": "129a0d6eae5793edfbdca7b6d4f8d515c20d46c9fdcdb17dc72345c3ad70afeb",
  "kit/dogs/pisa.glb": "83883d68bd9a3af6d3bee99bd6fe88dea66a2ea1c332087bd8354ef161d08aca",
@@ -25,7 +26,7 @@ const FILES = {
  "kit/three/utils/SkeletonUtils.js": "b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f",
  "kit/timer.glb": "8e2da0f1f6682e16cfdecceed17984183d03537368f60f25353323fdf97691fb",
  "kit/timer.js": "0a8176e8eb64dff9b2977c3193e4538f6dc8108534c18e511508d024f5c3ead1",
- "kit/tones.js": "de4d449ac25a62a79ef44bda27d54cce824980a63510f782dbec8d0416a5a9fe",
+ "kit/tones.js": "e68df5c4f9770f60060aab38d5bc313825175a31e467ce68a49c0b3782854647",
  "kit/turns.js": "212b3aac09ea2c56af49faa3c10eafd1b159991b0d8cb7916664561368608a94",
  "kit/unlock.js": "0b7f9ee98ff578a87faa183ef919ebf51a5fcc58ab3e23cfb0ea819dfb8b6bef",
  "kitchen/cook.js": "4afb8b815dca69532c85a6847e5961f79a5467114db9d1d5a5eb6c4c643a6378",
@@ -33,14 +34,14 @@ const FILES = {
  "kitchen/game.js": "ccc16540dc800ca96dbd98f529d251bbcc56ea4cf1cc28a9ef8355f5894b2452",
  "kitchen/": "4ccb040c8dc069108e338f12b5d3a35f7f21aad40e2fb80edaec80211682dc0c",
  "kitchen/kitchen.glb": "ada4eacfc081ca2f1e43bebcd6cf7afc04a27318e8c1e84f69164f06849dd591",
- "kitchen/sound.js": "c5a63ba966b5e5922abaa0861f9af441eba12dcb3223d9af74b06553de0594e8",
+ "kitchen/sound.js": "88855c75668cbc88fedb57975f43f576585e71d4d671c3a3a243079da35dbc40",
  "kitchen.jpg": "239951bb4fb0a0d7c93a85ee01bc156c661171f46b00ff0503ca0c4be4ca4dcd",
  "laundry/cloth.js": "9316274e8e88e47151daa3a7b15ad79705c684edf0f09249370d283466468a66",
  "laundry/fluff.js": "f28f8f7fe79393cac4c66a4bcb5eb7f6b8211219dbf6e5938e9e7816cdf6b178",
  "laundry/game.js": "13ab6dcad46aabdd4892833109441444453820256306bff4afae87700c1af27a",
  "laundry/": "059f05f7a2cc1731010a1fe1ceb96ddc67095cea28011977866d693ff4c6abb1",
  "laundry/laundry.glb": "fedb8355d2125b10ea854481e1a6ea0fabb816f8422ab467426964f3bba5a82e",
- "laundry/sound.js": "9ceb65149529ca4760474f0cd0996628a9dca71ed4b5990120e77c3bbf713ca8",
+ "laundry/sound.js": "602dd796990837f5171c996ea084f1699752c646173b64b67ad2d6030057118b",
  "laundry/suds.js": "5966e4043dab605c56452dec991394a5822b7143a32b87cf5a2c3057e6c15805",
  "laundry/wash.js": "047a94acddfa56e6124cff80d817e42e2349145d836c9ccf79ccfed2925c904d",
  "laundry.jpg": "5f749cacf01585a2e5cb950a1b664facfce0d19e5211bdb368feda2da367d23f",
@@ -51,7 +52,7 @@ const FILES = {
  "robot/game.js": "f5d013193b53987a099d7fd1586acaaf424d348acd3b54ad59c5a0404ffdb10d",
  "robot/": "04bf94f0d1d0f062799d4ddfaeabb3ff84810e3ab133599304cb0407bc0b95e9",
  "robot/room.glb": "29a4a843b1381c58b339df56a35330712b55c365f2b414de046a89160c1dc87f",
- "robot/sound.js": "203e0a1fd170a401715f5b92d97b3ba7c6fbc6307dfb6c1461cf99f064d29f9c",
+ "robot/sound.js": "20c07688774f87c8f9d7f73a3519d4d9d620c921c7e3d0921609692265bce4b7",
  "robot-house/game.bin": "14c65baf56113b36b046ea4bd00ae24c5253701461e85686aeed9ad46ec9da57",
  "robot-house/": "a2c25968e121245ff1a0fb3b04997a8315c42a822abc762bfc9e8ff03d19fa0e",
  "robot-house.jpg": "b0b941cdf047204a0a75e4ac01fd87d1f660776995021c98f2f495f9d5ac8895",
@@ -67,16 +68,16 @@ const FILES = {
  "school/": "3345271e90aa635f155ab3b291e5a85cb31e57bc5778351b8ffee5a42b4763df",
  "school/lessons.js": "68db3863bfeef01782fda5ab4b3229caad225a6dcdd1420f9e9a61bc4b3cbfd6",
  "school/school.glb": "4cb6539b71e2ec0d79a6ed4b47d7b4d5cadd63abeccc48aa7a46640d63fbd745",
- "school/sound.js": "d84a21dd74ebd374e45e164d28cafeea161402b80fba41c1b3eb98ee209543c9",
+ "school/sound.js": "8b05379469162eef4f81d480cea4eb3d364409fbc1d4b637b085c1669ce6d080",
  "school.jpg": "eb1c56fba311c195c042484d887010bc998ba6f78b671a3a11e9f9a2e60cb0f8",
  "vet/game.js": "b94905dfa6bbdf31add5d2b31880095831e4c61a40d65858c1b058fdd5f18abe",
  "vet/": "64746da8c95e722fabdc6ab629caea42e07c87ad2b62f6f5ad429f685022c983",
- "vet/sound.js": "6050367d4b8c120e7b0d32381501538b5f7df7f3b7e66487108508c1680bbe81",
+ "vet/sound.js": "c8d32b13acdc3368af9d602bea099443e82470be05d2f8f88cc75de743268bea",
  "vet/vet.glb": "c0afabe8c6030cd5ca3c973d649478353cf8054141467bb010922cb14e449a60",
  "vet/visit.js": "f6b4d286aecfff5edf5a766b4d60507a132120735c4c1f02ca0a1ff9f5683687",
  "vet.jpg": "953966775ea8e87c663283d484e329173b74dafd5993b9296c913fa03e6e3f7f"
 } // path: sha256 of its contents
-const CACHE = 'games-9eacc51dba3a'
+const CACHE = 'games-70cc5c054367'
 const at = path => new URL(path, registration.scope).href
 const hex = buffer => [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, '0')).join('')
 const good = async (response, hash) => response?.ok && hex(await crypto.subtle.digest('SHA-256', await response.clone().arrayBuffer())) === hash

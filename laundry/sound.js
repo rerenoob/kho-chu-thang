@@ -1,6 +1,7 @@
-// Every sound of the washing machine, made here (no recordings).
+// Every sound of the washing machine, made here (only the bark is a recording).
 // The dial's click skips the limiter, so its sharp edge stays sharp. Everything else goes through one volume and a limiter.
 
+import { makeBark } from '../kit/bark.js'
 import { clickWave } from '../kit/tones.js'
 export function makeSounds(ctx, out = ctx.destination) {
   const master = ctx.createGain(), limit = ctx.createDynamicsCompressor(), dry = ctx.createGain()
@@ -38,6 +39,7 @@ export function makeSounds(ctx, out = ctx.destination) {
     const parts = [hum, whine, air, water, wob, swing]; for (const p of parts) p.start()
     m = { gain, hum, humG, whine, whineG, airF, airG, waterF, waterG, wob, swing, parts }
   }
+  const bark = makeBark(ctx, dry)
   return {
     hush() { this.machine(null) },
     /** n clicks for a dial that moved n minutes; to = the minute it reached; quicker turns pack the clicks closer, but never blur them */
@@ -87,7 +89,7 @@ export function makeSounds(ctx, out = ctx.destination) {
     pop() { note(900 + Math.random() * 500, .05, .07, 0, 2.2); whoosh(3000, 5000, .03, .14) },
     peg(i) { bell([523, 587, 659, 784, 880, 1047][i % 6], 0, .055, .4) },
     knock() { note(240, .09, .08, 0, .7, 'triangle'); note(480, .05, .03) },
-    bark(k = 1) { for (const at of [0, .17 / k]) { note(430 * k, .1 / k, .075, at, .45, 'triangle'); note(215 * k, .11 / k, .05, at, .5, 'sawtooth'); whoosh(900, 420, .09, .12, at) } },
+    bark(k = 1) { bark(k) },
     allClean() { [784, 659, 784, 1047, 1319].forEach((f, i) => bell(f, i * .16, .05, i === 4 ? .7 : .25)) },
     off() { [784, 587, 392].forEach((f, i) => note(f, .18, .045, i * .13, 1, 'triangle')) },
   }

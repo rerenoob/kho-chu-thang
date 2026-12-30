@@ -1,4 +1,4 @@
-// Every sound of the kitchen, made here (no recordings). Sharp ones (dial, knob, knife, egg) skip the limiter so they stay sharp.
+// Every sound of the kitchen, made here (only the bark is a recording). Sharp ones (dial, knob, knife, egg) skip the limiter so they stay sharp.
 import { makeTones } from '../kit/tones.js'
 const KIND = { tap: ['bandpass', 1500, .7, .19], boil: ['bandpass', 380, 1.1, .5], sizzle: ['highpass', 4200, .6, .075], flame: ['lowpass', 260, .7, .3], pour: ['bandpass', 900, 1.3, .24] }       // sounds that go on: filter, frequency, Q, loudness
 export function makeSounds(ctx, dest = ctx.destination) {

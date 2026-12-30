@@ -1,4 +1,4 @@
-// The vet's own sounds, made here (no recordings); the rest come from the kit.
+// The vet's own sounds, made here (only the bark is a recording); the rest come from the kit.
 import { makeTones } from '../kit/tones.js'
 export function makeSounds(ctx, dest = ctx.destination) {
   const { buf, clicks, note, whoosh, bell, sharp, shared } = makeTones(ctx, dest, {})

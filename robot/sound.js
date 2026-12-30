@@ -1,4 +1,5 @@
-// All of Bíp's sounds, made here (no recordings). Everything goes through one volume and a limiter, so nothing can get loud.
+// All of Bíp's sounds, made here; only the bark is a recording. Everything else goes through one volume and a limiter, so nothing can get loud.
+import { makeBark } from '../kit/bark.js'
 export function makeSounds(ctx, out = ctx.destination) {
   const master = ctx.createGain(), limit = ctx.createDynamicsCompressor()
   Object.assign(limit.threshold, { value: -10 }); limit.ratio.value = 12; limit.attack.value = .003; limit.release.value = .15
@@ -34,6 +35,7 @@ export function makeSounds(ctx, out = ctx.destination) {
     const parts = [hum, whirr, air, brush]; for (const p of parts) p.start()
     motor = { gain, hum, whirr, airFilter, brush, parts, last: -1 }
   }
+  const bark = makeBark(ctx, out)
   return {
     note,
     /** speed 0 to 1 while Bíp is switched on, or null when it is off */
@@ -78,7 +80,7 @@ export function makeSounds(ctx, out = ctx.destination) {
     },
     /** Cuts the jet off quickly, for Stop and the sound button */
     hush() { if (!jet) return; const { bus, parts } = jet, t = ctx.currentTime; jet = null; bus.gain.cancelScheduledValues(t); bus.gain.setTargetAtTime(0, t, .03); setTimeout(() => bus.disconnect(), 300); for (const p of parts) try { p.stop(t + .25) } catch {} },
-    bark(k = 1) { for (const d of [0, .17 / k]) { note(430 * k, .1 / k, .075, d, .45, 'triangle'); note(215 * k, .11 / k, .05, d, .5, 'sawtooth'); whoosh(900, 420, .09, .12, d) } },
+    bark(k = 1) { bark(k, .47) },
     boing() { note(200, .26, .08, 0, 1.9, 'triangle'); note(330, .18, .03, .05, 1.5) },
     rustle() { whoosh(2600, 1500, .16, .12); whoosh(1900, 2900, .2, .1, .13) },
     click(on) { note(on ? 1200 : 900, .04, .05, 0, .8, 'triangle'); if (on) note(660, .4, .03, .06) },

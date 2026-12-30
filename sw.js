@@ -53,7 +53,7 @@ const FILES = {
  "robot/": "04bf94f0d1d0f062799d4ddfaeabb3ff84810e3ab133599304cb0407bc0b95e9",
  "robot/room.glb": "29a4a843b1381c58b339df56a35330712b55c365f2b414de046a89160c1dc87f",
  "robot/sound.js": "20c07688774f87c8f9d7f73a3519d4d9d620c921c7e3d0921609692265bce4b7",
- "robot-house/game.bin": "14c65baf56113b36b046ea4bd00ae24c5253701461e85686aeed9ad46ec9da57",
+ "robot-house/game.bin": "21af453e5628898b07409580ae1ef8db2dd3a9144a07df9489f8f19fa7da1eeb",
  "robot-house/": "a2c25968e121245ff1a0fb3b04997a8315c42a822abc762bfc9e8ff03d19fa0e",
  "robot-house.jpg": "b0b941cdf047204a0a75e4ac01fd87d1f660776995021c98f2f495f9d5ac8895",
  "robot-workshop/base.js": "1e48aaa254318d6bcfdd0f459c66cab622a48cf9652019c8c6960320829f480b",
@@ -77,7 +77,7 @@ const FILES = {
  "vet/visit.js": "f6b4d286aecfff5edf5a766b4d60507a132120735c4c1f02ca0a1ff9f5683687",
  "vet.jpg": "953966775ea8e87c663283d484e329173b74dafd5993b9296c913fa03e6e3f7f"
 } // path: sha256 of its contents
-const CACHE = 'games-70cc5c054367'
+const CACHE = 'games-dd4a55134832'
 const at = path => new URL(path, registration.scope).href
 const hex = buffer => [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, '0')).join('')
 const good = async (response, hash) => response?.ok && hex(await crypto.subtle.digest('SHA-256', await response.clone().arrayBuffer())) === hash

@@ -25,7 +25,7 @@ const FILES = {
  "kit/three/utils/SkeletonUtils.js": "b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f",
  "kit/timer.glb": "8e2da0f1f6682e16cfdecceed17984183d03537368f60f25353323fdf97691fb",
  "kit/timer.js": "0a8176e8eb64dff9b2977c3193e4538f6dc8108534c18e511508d024f5c3ead1",
- "kit/tones.js": "11c5d7352a0e637bdcc9c6ca870642bf3247a0d7ff61df5284d0a82445e58485",
+ "kit/tones.js": "de4d449ac25a62a79ef44bda27d54cce824980a63510f782dbec8d0416a5a9fe",
  "kit/turns.js": "212b3aac09ea2c56af49faa3c10eafd1b159991b0d8cb7916664561368608a94",
  "kit/unlock.js": "0b7f9ee98ff578a87faa183ef919ebf51a5fcc58ab3e23cfb0ea819dfb8b6bef",
  "kitchen/cook.js": "4afb8b815dca69532c85a6847e5961f79a5467114db9d1d5a5eb6c4c643a6378",
@@ -69,7 +69,7 @@ const FILES = {
  "vet/visit.js": "f6b4d286aecfff5edf5a766b4d60507a132120735c4c1f02ca0a1ff9f5683687",
  "vet.jpg": "953966775ea8e87c663283d484e329173b74dafd5993b9296c913fa03e6e3f7f"
 } // path: sha256 of its contents
-const CACHE = 'games-477830db9965'
+const CACHE = 'games-f505e8933c28'
 const at = path => new URL(path, registration.scope).href
 const hex = buffer => [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, '0')).join('')
 const good = async (response, hash) => response?.ok && hex(await crypto.subtle.digest('SHA-256', await response.clone().arrayBuffer())) === hash

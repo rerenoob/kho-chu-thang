@@ -15,6 +15,21 @@ export function clickWave(rate, big, seed = 1) {
   return d
 }
 
+/** One bark. The voice jumps up and falls, the mouth opens and closes (the strong overtones move with it), and it is raspy, with a hard start.
+    k: the dog's voice, higher for a small dog */
+export function barkWave(rate, k = 1, seed = 1) {
+  const long = .19 / Math.sqrt(k), d = new Float32Array(Math.ceil(rate * long)); let s = seed * 7919, last = 0, slow = 0, phase = 0; const noise = () => ((s = (s * 16807) % 2147483647) / 1073741823.5) - 1
+  const peak = (f, at, wide, vol) => vol / (1 + ((f - at) / wide) ** 2), size = k ** .5
+  for (let i = 0; i < d.length; i++) {
+    const t = i / d.length, up = Math.min(1, t / .22), open = Math.sin(Math.PI * Math.min(1, t * 1.15 + .08)) ** .6, w = noise(); slow += (w - slow) * .02
+    const f0 = 520 * k * (seed % 2 ? 1 : .93) * (.72 + .5 * up * (1 - Math.max(0, t - .22) * .85)) * (1 + slow * .35); phase += f0 / rate
+    let v = 0; for (let h = 1; h * f0 < Math.min(9000, rate * .45); h++) { const f = h * f0; v += Math.sin(2 * Math.PI * h * phase + h * h * .7) * (peak(f, (520 + 480 * open) * size, 400, 1.7) + peak(f, (1500 + 700 * open) * size, 420, .8) + peak(f, 3300 * size, 750, .42) + .06) / h ** .35 }
+    v *= 1 + .35 * Math.sin(Math.PI * phase)                                            // every other beat is stronger: the growl in it
+    const air = (w - last) * .5; last = w; d[i] = (v * .5 + air * (.55 * Math.exp(-t * 5) + .1)) * Math.min(1, i / (rate * .004)) * Math.exp(-Math.max(0, t - .3) * 3.6) * Math.min(1, (1 - t) * 8)
+  }
+  const top = d.reduce((m, v) => Math.max(m, Math.abs(v)), 0); for (let i = 0; i < d.length; i++) d[i] = Math.tanh(d[i] / top * 1.6) / Math.tanh(1.6); return d
+}
+
 /** KIND: sounds that go on, as { name: [filter, frequency, Q, loudness] }.
     Gives the tools note, whoosh, bell, sharp, make, buf, and shared: sounds for any game. A game returns { ...shared, its own } */
 export function makeTones(ctx, out = ctx.destination, KIND = {}) {
@@ -35,6 +50,7 @@ export function makeTones(ctx, out = ctx.destination, KIND = {}) {
     if (!l) { if (k < .01) return; const [type, f, Q, vol] = KIND[name], s = make('BufferSource', { buffer: hiss, loop: true }), flt = make('BiquadFilter', { type, frequency: f, Q }), g = make('Gain', { gain: 0 }), w = make('Oscillator', { frequency: name === 'boil' ? 7.3 : 4.1 }), wg = make('Gain', { gain: f * .22 }); w.connect(wg).connect(flt.frequency); s.connect(flt).connect(g).connect(master); s.start(t, Math.random()); w.start(); l = on[name] = { s, w, g, vol } }
     l.g.gain.setTargetAtTime(l.vol * k, t, .12); if (k < .01) { l.s.stop(t + .8); l.w.stop(t + .8); delete on[name] }
   }
+  const barks = {}, BARK = .36
   let hum = null
   /** A car or a bus. k: 0 off, up to 1 at full speed */
   function engine(k) { const t = ctx.currentTime; if (k <= 0) { if (hum) { const h = hum; hum = null; h.g.gain.setTargetAtTime(0, t, .15); h.a.stop(t + 1); h.b.stop(t + 1) } return }
@@ -50,7 +66,7 @@ export function makeTones(ctx, out = ctx.destination, KIND = {}) {
     put(i = 0) { note(300 + (i % 5) * 40, .1, .09, 0, .7, 'triangle') }, take() { note(420, .14, .05, 0, .7, 'triangle') }, plop(i = 0) { note(240 + i * 12, .13, .12, 0, 1.8); whoosh(700, 300, .1, .15) },
     munch() { whoosh(1100, 500, .1, .75, 0, 1.2); note(170, .07, .05, 0, .7) }, yum() { bell(880, 0, .045, .3); bell(1175, .12, .05, .45) },
     /** k: the dog's voice, higher for a small dog */
-    bark(k = 1) { for (const at of [0, .17 / k]) { note(430 * k, .1 / k, .075, at, .45, 'triangle'); note(215 * k, .11 / k, .05, at, .5, 'sawtooth'); whoosh(900, 420, .09, .12, at) } },
+    bark(k = 1) { const L = barks[k] ||= [1, 2].map(s => { const w = barkWave(ctx.sampleRate, k, s), b = ctx.createBuffer(1, w.length, ctx.sampleRate); b.getChannelData(0).set(w); return b }); L.forEach((b, i) => sharp(b, BARK * (i ? .85 : 1), i * .23 / Math.sqrt(k), .98 + Math.random() * .05)) },
     won() { [784, 659, 784, 1047, 1319].forEach((f, i) => bell(f, i * .16, .05, i === 4 ? .7 : .25)) }, off() { [784, 587, 392].forEach((f, i) => note(f, .18, .045, i * .13, 1, 'triangle')) }, photo() { sharp(clicks[1][0], .5, 0, 1.3); sharp(clicks[0][1], .5, .07, 1.1) },
   }
   return { ctx, out, master, dry, hiss, clicks, make, buf, note, whoosh, bell, sharp, level, shared }

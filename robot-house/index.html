@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Robot House</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#bfd3e0">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="../icon.png">
+<script src="../offline.js" defer></script>
+<link rel="icon" href="data:,">
+<script type="importmap">{ "imports": { "three": "../kit/three/three.module.js" } }</script>
+<style id="lockstyle">
+  * { box-sizing: border-box; margin: 0 } body { min-height: 100vh; min-height: 100dvh; background: #bfd3e0; color: #23303a; display: flex; align-items: center; justify-content: center; padding: 84px 20px 20px; font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif; font-weight: 800; text-align: center }
+  form { background: #fff; border-radius: 34px; padding: 26px 26px 30px; width: min(100%, 440px); box-shadow: 0 8px 0 #93abbb } form[hidden] { display: none } h1 { font-size: 32px } label { display: block; margin: 8px 0 14px; font-size: 18px; font-weight: 600 }
+  input { width: 100%; font: inherit; font-size: 20px; font-weight: 600; padding: 14px 16px; border-radius: 18px; border: 3px solid #93abbb; color: inherit; background: #fff } input:focus-visible, button:focus-visible { outline: 4px solid #0f7d70 } #msg { min-height: 26px; margin: 10px 0; font-size: 17px; font-weight: 600 }
+  form button { font: inherit; border: 0; border-radius: 22px; padding: 14px 40px; font-size: 21px; background: #0f7d70; color: #fff } #eye { background: none; color: #3f5560; font-size: 16px; padding: 8px 12px; display: block; margin: 6px auto 0 } @media (max-height: 500px) { body { padding: 12px 120px } h1 { font-size: 24px } form { padding: 14px 22px } }
+</style>
+</head>
+<body>
+<div id="card"><a href="../" style="position:fixed;left:14px;top:calc(12px + env(safe-area-inset-top));padding:12px 18px;border-radius:28px;background:#ffffffe6;color:#23303a;font-size:17px;font-weight:700;text-decoration:none">Games</a></div>
+<form id="lock" hidden><h1>Robot House</h1><label for="word">Ask a grown-up for the passphrase</label><input id="word" type="password" name="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" id="eye" aria-pressed="false">Show what I type</button><p id="msg" role="status"></p><button id="open">Open</button></form>
+<script type="module">
+// Opens the locked game. Nothing about it can be read here: it is all in game.bin. The key stays on this device, so it asks once.
+const $ = id => document.getElementById(id), form = $('lock'), msg = $('msg'), box = 'locked-' + location.pathname.split('/').at(-2)
+const store = (mode, act) => new Promise((ok, no) => { const q = indexedDB.open(box, 1); q.onupgradeneeded = () => q.result.createObjectStore('key'); q.onerror = () => no(q.error); q.onsuccess = () => { const db = q.result, t = db.transaction('key', mode), r = act(t.objectStore('key')); t.oncomplete = () => { db.close(); ok(r.result) }; t.onerror = t.onabort = () => { db.close(); no(t.error) } } })
+const file = fetch('./game.bin').then(r => { if (!r.ok) throw Error('missing'); return r.arrayBuffer() }).then(b => new Uint8Array(b)); file.catch(() => {})
+const decrypt = (b, key) => crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(20, 32), additionalData: b.slice(0, 32) }, key, b.slice(32))
+async function start(packed) {
+  const all = new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), n = new DataView(all.buffer).getUint32(0), text = b => new TextDecoder().decode(b), files = {}; let at = 4 + n
+  for (const [name, size] of JSON.parse(text(all.subarray(4, at)))) { files[name] = all.subarray(at, at + size); at += size }
+  // The files live in memory only. Each one gets an address, and the scripts that use it are told that address; a script waits for the ones it uses
+  const urls = {}, kit = new URL('../kit/', location.href).href, TYPE = { js: 'text/javascript', json: 'application/json', glb: 'model/gltf-binary' }, put = (name, data) => { urls[name] = URL.createObjectURL(new Blob([data], { type: TYPE[name.split('.').pop()] || 'application/octet-stream' })) }, scripts = {}
+  for (const name in files) if (name.endsWith('.js')) scripts[name] = text(files[name]); else if (name !== 'index.html') put(name, files[name])
+  for (let left = Object.keys(scripts); left.length;) { const ready = left.filter(s => !left.some(o => o !== s && (scripts[s].includes(`'./${o}'`) || scripts[s].includes(`"./${o}"`)))); if (!ready.length) throw Error('scripts that need each other'); for (const s of ready) put(s, scripts[s].replace(/(['"])\.\/([\w.-]+)\1/g, (all, q, f) => urls[f] ? q + urls[f] + q : all).replaceAll('./kit/', kit)); left = left.filter(s => !ready.includes(s)) }
+  const page = new DOMParser().parseFromString(text(files['index.html']), 'text/html'), back = $('card').innerHTML
+  await Promise.all([...page.querySelectorAll('link[rel=stylesheet]')].map(l => new Promise(ok => { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = l.getAttribute('href').replace('./kit/', kit); c.onload = c.onerror = ok; document.head.append(c) }))); $('lockstyle').remove(); for (const s of page.querySelectorAll('style')) document.head.append(s)
+  for (const s of page.querySelectorAll('script')) s.remove(); document.body.className = page.body.className; document.body.innerHTML = page.body.innerHTML; $('card').insertAdjacentHTML('afterbegin', back); await import(urls['game.js'])
+}
+const ask = () => { form.hidden = false }
+form.onsubmit = async e => {
+  e.preventDefault(); const phrase = $('word').value.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' '); if (!phrase || $('open').disabled) return; $('open').disabled = true; msg.textContent = 'Opening...'; let b, plain, key
+  try { b = await file } catch { msg.textContent = 'The game did not load. Check the internet and open this page again.'; $('open').disabled = false; return }
+  try { key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: b.slice(4, 20), iterations: new DataView(b.buffer).getUint32(0) }, await crypto.subtle.importKey('raw', new TextEncoder().encode(phrase), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['decrypt']); plain = await decrypt(b, key) } catch { msg.textContent = 'That is not it. Try again.'; $('open').disabled = false; $('word').select(); return }
+  try { await store('readwrite', s => s.put(key, 'key')) } catch {} await start(plain)
+}
+$('eye').onclick = () => { const on = $('word').type === 'password'; $('word').type = on ? 'text' : 'password'; $('eye').setAttribute('aria-pressed', on) }
+let key; try { key = await store('readonly', s => s.get('key')) } catch {}
+if (!key) ask(); else { let plain; try { plain = await decrypt(await file, key) } catch { ask() } if (plain) await start(plain) }       // a new passphrase: ask again
+</script>
+</body>
+</html>
